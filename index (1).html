@@ -1,0 +1,2564 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101322">
+<title>AudioBot — Extrae audio y DubTogether</title>
+<style>
+
+:root{color-scheme:dark;--bg:#0d1020;--line:#2b3150;--muted:#aab1ca;--cyan:#55d8cf;--violet:#9b88ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f7ff;min-height:100vh;padding:22px 14px 40px;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#29234c 0%,var(--bg) 55%)}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;animation:float 14s ease-in-out infinite}
+.bg i:nth-child(1){width:300px;height:300px;background:#8b7cff;top:-80px;left:-80px}
+.bg i:nth-child(2){width:260px;height:260px;background:#55d8cf;bottom:-60px;right:-70px;animation-delay:-5s}
+.bg i:nth-child(3){width:200px;height:200px;background:#ff7ac8;top:45%;left:60%;opacity:.18;animation-delay:-9s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,50px) scale(1.15)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #9b88ff66}50%{box-shadow:0 0 0 12px #9b88ff00}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes stripes{to{background-position:28px 0}}
+@keyframes pop{0%{opacity:0;transform:scale(.85) translateY(10px)}70%{transform:scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 6px 22px #9b88ff44}50%{box-shadow:0 6px 30px #62d9d088}}
+@keyframes sweep{to{transform:translateX(260%) skewX(-20deg)}}
+@keyframes check{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
+.rise{opacity:0;animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+main{max-width:680px;margin:auto}
+.top{display:flex;align-items:center;gap:12px;margin:10px 2px 26px}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#9c8bff,#54d9d0);display:grid;place-items:center;color:#101322;font-size:23px;font-weight:900;animation:pulse 2.6s infinite}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}
+.subbrand{font-size:12px;color:var(--muted)}
+.pill{margin-left:auto;border:1px solid #315b58;color:#8de8d9;background:#16312f;padding:7px 10px;border-radius:99px;font-size:11px;white-space:nowrap}
+h1{font-size:clamp(29px,7vw,42px);line-height:1.08;letter-spacing:-1.4px;margin:0 0 10px}
+.grad{background:linear-gradient(90deg,#b3a6ff,#62d9d0,#b3a6ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gradmove 4s linear infinite}
+@keyframes gradmove{to{background-position:200% center}}
+.lead{color:var(--muted);line-height:1.55;margin:0 0 22px;font-size:14px}
+.panel{position:relative;background:linear-gradient(160deg,#1b2035,#141829);border:1px solid var(--line);border-radius:23px;padding:19px;box-shadow:0 18px 50px #0006}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.panel::before{content:"";position:absolute;inset:-1px;border-radius:24px;padding:1.5px;background:conic-gradient(from var(--a),#9b88ff,#55d8cf,#ff7ac8,#9b88ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite;pointer-events:none;opacity:.7}
+@keyframes spin{to{--a:360deg}}
+.drop{border:1.5px dashed #555b83;border-radius:18px;padding:28px 15px;text-align:center;background:#111629;transition:.25s}
+.drop:hover{border-color:var(--violet);transform:translateY(-2px)}
+.drop.active{border-color:var(--cyan);background:#14252c;transform:scale(1.02)}
+.uploadicon{font-size:35px;margin-bottom:8px;animation:bob 2.2s ease-in-out infinite;display:inline-block}
+.drop strong{display:block;font-size:16px}
+.drop p{color:var(--muted);font-size:12px;margin:7px 0 16px}
+.choose{display:inline-block;background:#8b7cff;color:#100f20;padding:12px 19px;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;transition:.2s}
+.choose:hover{transform:translateY(-2px);background:#a094ff}
+.choose:active{transform:scale(.96)}
+input[type=file]{display:none}
+.filename{margin-top:13px;color:#b8c1dc;font-size:12px;overflow-wrap:anywhere}
+.preview{display:none;margin-top:14px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#090d18}
+.preview.show{display:block;animation:pop .5s ease both}
+.preview video{display:block;width:100%;min-height:190px;max-height:340px;background:#05070d;object-fit:contain}
+.preview-label{padding:9px 12px;color:var(--muted);font-size:12px}
+.help{margin:-3px 2px 13px;color:var(--muted);font-size:11px;line-height:1.45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 12px}
+.row label{font-size:13px;color:#dfe2f4}
+.format{background:#101528;border:1px solid var(--line);color:white;padding:9px 12px;border-radius:10px;transition:.2s;max-width:55%}
+.format:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 3px #9b88ff33}
+.action{position:relative;overflow:hidden;width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#9b88ff,#62d9d0);color:#101322;font-size:15px;font-weight:900;cursor:pointer;transition:transform .2s}
+.action:not(:disabled){animation:glow 2.4s ease-in-out infinite}
+.action:not(:disabled):hover{transform:translateY(-2px)}
+.action:not(:disabled):active{transform:scale(.97)}
+.action:not(:disabled)::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:#fff6;transform:skewX(-20deg)}
+.action:not(:disabled):hover::after{animation:sweep .8s}
+.action:disabled{opacity:.4;cursor:not-allowed}
+.status{margin-top:17px;background:#101528;border:1px solid var(--line);border-radius:15px;padding:14px;display:none}
+.status.show{display:block;animation:pop .45s ease both}
+.botline{display:flex;gap:12px;align-items:center;font-size:13px}
+.eq{display:flex;align-items:center;gap:3px;height:18px}
+.eq i{display:block;width:3px;height:100%;background:var(--cyan);border-radius:3px;transform:scaleY(.25);box-shadow:0 0 8px var(--cyan)}
+.busy .eq i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}.eq i:nth-child(5){animation-delay:.6s}
+.detail{color:var(--muted);font-size:12px;margin:8px 0}
+.track{height:7px;background:#292f49;border-radius:99px;overflow:hidden}
+.bar{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#9b88ff,#62d9d0);transition:width .3s}
+.busy .bar{background-image:repeating-linear-gradient(135deg,#ffffff33 0 8px,#ffffff00 8px 16px),linear-gradient(90deg,#9b88ff,#62d9d0);background-size:28px 100%,100% 100%;animation:stripes .7s linear infinite}
+.result{display:none;margin-top:14px;padding:15px;border:1px solid #315b58;background:#142824;border-radius:15px}
+.result.show{display:block;animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.result .head{display:flex;align-items:center;gap:10px}
+.tick{width:26px;height:26px;border-radius:50%;background:#69e0c8;color:#10201d;display:grid;place-items:center;font-weight:900;font-size:15px;animation:check .6s .15s cubic-bezier(.2,.9,.3,1.4) both}
+.result strong{font-size:14px}
+.result audio{width:100%;margin-top:10px;height:40px}
+.download{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:11px;background:#69e0c8;color:#10201d;font-weight:900;text-decoration:none;font-size:14px;transition:.2s}
+.download:hover{transform:translateY(-2px);box-shadow:0 8px 20px #69e0c844}
+.note{color:#8992b1;font-size:11px;line-height:1.55;margin:16px 3px 0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}
+.feature{border:1px solid var(--line);border-radius:13px;padding:12px 9px;background:#14192acc;text-align:center;font-size:11px;color:#c2c8dd;transition:.25s}
+.feature:hover{transform:translateY(-4px);border-color:var(--violet)}
+.feature b{display:block;font-size:17px;margin-bottom:5px;color:#fff}
+footer{text-align:center;color:#717b9b;font-size:11px;margin:23px 0 0}
+.notes{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.notes span{position:absolute;bottom:-40px;color:#fff;opacity:0;animation:noteup linear infinite}
+@keyframes noteup{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.25}90%{opacity:.12}100%{transform:translateY(-115vh) rotate(40deg);opacity:0}}
+.wave{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:46px;margin:0 0 22px}
+.wave i{flex:1;max-width:7px;border-radius:4px;background:linear-gradient(#62d9d0,#9b88ff);transform-origin:bottom;transform:scaleY(.2);animation:eq 1.2s ease-in-out infinite}
+.feature b{animation:bob 3s ease-in-out infinite}
+.feature:nth-child(2) b{animation-delay:-1s}.feature:nth-child(3) b{animation-delay:-2s}
+.pill{background:linear-gradient(100deg,#16312f,#1d4a45,#16312f);background-size:200% 100%;animation:gradmove 3s linear infinite}
+.result{position:relative}
+.deck{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
+.disc{flex:none;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#0d1020 0 8%,#69e0c8 9% 24%,transparent 25%),repeating-radial-gradient(circle,#1d2540 0 2px,#10142a 2px 4px);box-shadow:0 0 18px #69e0c855;animation:spinr 3s linear infinite;animation-play-state:paused}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.vis{flex:1;display:flex;align-items:flex-end;gap:3px;height:44px}
+.vis i{flex:1;border-radius:3px;background:linear-gradient(#69e0c8,#9b88ff);transform-origin:bottom;transform:scaleY(.2);animation:eq 1s ease-in-out infinite;animation-play-state:paused}
+.playing .disc,.playing .vis i{animation-play-state:running}
+.confetti{position:absolute;left:28px;top:28px;pointer-events:none}
+.confetti i{position:absolute;width:7px;height:7px;border-radius:2px;animation:burst 1.1s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+.bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 46px,#ffffff09 46px 47px)}
+.bg::before{content:"";position:absolute;top:-20%;left:-10%;width:2px;height:140%;background:linear-gradient(transparent,#9b88ff,#55d8cf,transparent);box-shadow:0 0 18px #9b88ff;transform:rotate(20deg);animation:beam 11s ease-in-out infinite;z-index:1}
+@keyframes beam{0%,100%{transform:translateX(0) rotate(20deg)}50%{transform:translateX(75vw) rotate(20deg)}}
+.lines{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.55}
+.lines path{fill:none;stroke:url(#lg);stroke-width:1.2;stroke-dasharray:6 14;vector-effect:non-scaling-stroke;animation:dash 7s linear infinite}
+.lines path:nth-of-type(even){stroke-dasharray:2 10;animation-direction:reverse}
+@keyframes dash{to{stroke-dashoffset:-240}}
+.ph{display:none;padding:34px 16px;text-align:center;place-items:center;gap:8px;background:radial-gradient(circle at 50% 0,#2a2350,#090d18)}
+.ph b{font-size:40px;animation:bob 2.2s ease-in-out infinite}
+.ph span{font-size:12px;color:var(--muted)}
+.novid .ph{display:grid}
+.novid video{display:none}
+.share{display:none;width:100%;margin-top:10px;padding:12px;border-radius:11px;border:1px solid #315b58;background:transparent;color:#8de8d9;font-weight:800;font-size:13px;cursor:pointer;transition:.2s}
+.share:hover{background:#16312f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rise{opacity:1}}
+
+/* DUB TOGETHER */
+.hidden{display:none!important}.mode-launch{width:100%;margin:0 0 20px;padding:15px;border:1px solid #806f35;border-radius:14px;background:linear-gradient(100deg,#57420c,#b78b19);color:#fff4c2;font-weight:900;font-size:15px;letter-spacing:.4px;box-shadow:0 8px 25px #0005;cursor:pointer}.mode-launch span{float:right;font-size:20px}.dub-view{max-width:760px;margin:0 auto;padding:12px 12px 40px}.dub-top{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.back-dub{border:1px solid #59616b;background:#252b30;color:white;border-radius:10px;padding:10px 13px;font-weight:800}.dub-brand{flex:1}.dub-brand b{display:block;font-size:19px;letter-spacing:.5px}.dub-brand small{color:#d5b95c;font-size:10px;font-weight:900;letter-spacing:1px}.multi{border:1px solid #76612b;background:linear-gradient(110deg,#241d0c,#4a390e);border-radius:13px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.multi strong{display:block;font-size:15px}.multi small{color:#c8b875;font-size:10px}.multi button{border:0;background:#d9aa31;color:#211806;border-radius:8px;padding:11px;font-weight:900}.dub-panel{background:linear-gradient(160deg,#283036,#14191d);border:1px solid #59646a;border-radius:18px;padding:12px;box-shadow:0 15px 35px #0008}.dub-label{font-size:11px;color:#c8d0d3;font-weight:900;letter-spacing:.6px;margin:4px 3px 9px}.scene-screen{background:#050708;border:5px solid #101619;border-radius:16px;padding:9px;box-shadow:inset 0 0 0 1px #647078;min-height:230px}.scene-meta{display:flex;gap:8px;align-items:center;color:#f5d36a;font-size:11px;font-weight:900;margin-bottom:9px}.cue-dot{width:8px;height:8px;background:#ff5367;border-radius:50%;display:inline-block;box-shadow:0 0 9px #ff5367}.scene-media{width:100%;height:clamp(170px,48vw,360px);background:#101820;object-fit:contain;display:block;border-radius:5px}.scene-line{padding:11px 7px 4px;text-align:center;font-weight:900;font-size:15px;min-height:40px}.scene-title{color:#5de0d7;text-align:center;font-size:11px;font-weight:900}.dub-wave{height:42px;margin:14px 0;background:repeating-linear-gradient(90deg,transparent 0 18px,#ffffff08 18px 19px);border-top:1px solid #4d5960;border-bottom:1px solid #4d5960;display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}.dub-wave i{display:block;width:4px;border-radius:5px;background:#d34ac5;opacity:.9}.dub-progress{display:flex;justify-content:center;align-items:center;gap:10px;margin:13px 0;font-weight:900}.dub-progress b{font-size:32px;color:#35d8df}.dub-progress span{color:#dce1e4}.dub-track{height:6px;background:#050708;border-radius:9px;overflow:hidden;margin:10px 0}.dub-track div{height:100%;background:#37d7dc;width:0;transition:width .2s}.dub-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.dub-btn{min-height:55px;border:1px solid #9ba7ab;border-radius:10px;background:linear-gradient(#c6cfd0,#778387);color:#101719;font-weight:900;font-size:14px;padding:10px 8px}.dub-btn.primary{background:linear-gradient(#e4bd4e,#a77a15);border-color:#e5c45c;color:#211806}.dub-btn:disabled{opacity:.38}.dub-btn.dark{background:linear-gradient(#303a3e,#171e21);color:#e9eff0;border-color:#4c595e}.dub-full{grid-column:1/-1}.zip-box{border:1px dashed #87969a;border-radius:13px;padding:16px;text-align:center;margin-top:15px;background:#11191d}.zip-box strong{display:block;margin-bottom:5px}.zip-box p{font-size:11px;color:#b4c0c4;margin:0 0 12px}.zip-pick{display:inline-block;padding:11px 16px;background:#3bd4d5;color:#082123;border-radius:9px;font-size:12px;font-weight:900}.zip-input{display:none}.dub-note{font-size:11px;color:#aeb9bd;line-height:1.5;margin:12px 3px}.dub-status{font-size:12px;color:#65e1d7;margin-top:10px;min-height:18px}.scene-list{margin-top:13px;display:grid;gap:7px}.scene-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #465258;border-radius:10px;background:#182126;font-size:12px}.scene-row.active{border-color:#35d8df;background:#173034}.scene-row button{margin-left:auto;background:#28383c;border:1px solid #5d7377;color:white;border-radius:7px;padding:7px}.record-state{color:#ff6474;font-size:12px;font-weight:900}.recorded-audio{width:100%;height:38px;margin-top:10px}.dub-download{display:inline-block;color:#70e7dc;font-size:12px;margin-top:8px}.zip-help{font-size:10px;color:#94a1a6;margin-top:8px;line-height:1.4}
+.dub-btn,.back-dub,.zip-pick{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}.dub-btn:active,.back-dub:active{transform:scale(.97)}.scene-screen{transition:transform .28s ease,opacity .28s ease}.scene-screen.scene-change{animation:sceneIn .42s cubic-bezier(.2,.8,.2,1)}@keyframes sceneIn{0%{opacity:.35;transform:translateY(9px) scale(.985)}100%{opacity:1;transform:none}}.dub-wave i{animation:dubPulse .75s ease-in-out infinite alternate;transform-origin:center}.dub-wave i:nth-child(3n){animation-delay:.18s}.dub-wave i:nth-child(4n){animation-delay:.32s}@keyframes dubPulse{from{transform:scaleY(.25);opacity:.45}to{transform:scaleY(1);opacity:1}}.review-view{max-width:760px;margin:0 auto;padding:12px 12px 40px;animation:rise .35s ease both}.review-card{background:linear-gradient(160deg,#252f35,#101619);border:1px solid #59646a;border-radius:18px;padding:13px;box-shadow:0 18px 45px #0008}.review-stage{background:#030607;border:5px solid #101619;border-radius:14px;min-height:220px;display:grid;place-items:center;overflow:hidden}.review-stage img,.review-stage video{width:100%;height:clamp(210px,60vw,440px);object-fit:contain;background:#030607}.review-caption{text-align:center;padding:12px 8px;font-weight:900;font-size:16px}.review-sub{color:#5de0d7;text-align:center;font-size:11px;font-weight:900}.review-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.review-status{font-size:12px;color:#65e1d7;min-height:20px;margin-top:12px}.review-list{display:grid;gap:7px;margin-top:13px}.review-item{display:flex;gap:9px;align-items:center;padding:9px 11px;background:#182126;border:1px solid #465258;border-radius:10px;font-size:12px}.review-item b{color:#5de0d7}.review-item span:last-child{margin-left:auto;color:#8ce6cf}.review-audio{width:100%;margin-top:12px}
+@media(max-width:420px){.dub-actions{gap:7px}.dub-btn{font-size:12px;min-height:52px}.scene-screen{padding:6px}.multi{padding:12px}}
+
+
+/* DUB TOGETHER v2 */
+body.dubmode{padding-top:12px}
+body.dubmode .bg i,body.dubmode .bg::before{animation:none}
+body.dubmode .notes,body.dubmode .lines{display:none}
+.dub-view,.review-view{max-width:820px}
+.dub-panel{padding:14px}
+.scene-screen{min-height:340px;padding:12px;transition:border-color .3s,box-shadow .3s}
+.scene-screen.recording{border-color:#ff3b53;animation:recRing 1.3s ease-in-out infinite}
+@keyframes recRing{0%,100%{box-shadow:inset 0 0 0 1px #ff3b53,0 0 0 0 #ff3b5355}50%{box-shadow:inset 0 0 0 1px #ff3b53,0 0 0 10px #ff3b5300}}
+.stage{position:relative}
+.stage>:not(.hidden){animation:mediaIn .45s ease both}
+@keyframes mediaIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.scene-media{height:clamp(240px,70vw,480px)}
+.scene-empty{display:grid;place-items:center;color:#aeb9bd;text-align:center;padding:20px;font-size:15px;line-height:1.6;background:radial-gradient(circle at 50% 0,#1f2a38,#0a0f14);border-radius:8px}
+.rec-flash{position:absolute;top:10px;right:10px;background:#ff2d4a;color:#fff;font-weight:900;font-size:12px;padding:6px 10px;border-radius:99px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.rec-strip{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;padding:10px;border-radius:12px;background:#3a0d16;border:1px solid #ff3b53;color:#ffd3d9;font-size:13px;letter-spacing:.6px;animation:pop .3s ease both}
+.rec-strip b{color:#ff6b7e}
+.rec-strip span:last-child{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:#fff}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#ff2d4a;box-shadow:0 0 12px #ff2d4a;animation:blink 1s steps(2) infinite}
+.dub-btn.recording{background:linear-gradient(#ff5468,#b3162d);border-color:#ff8b99;color:#fff;animation:recBtn 1.2s ease-in-out infinite}
+@keyframes recBtn{0%,100%{box-shadow:0 0 0 0 #ff546866}50%{box-shadow:0 0 0 9px #ff546800}}
+.dub-wave.live i{animation:none;opacity:1;transition:transform .08s linear}
+.dub-status.err{color:#ff8a98}
+.scene-row{padding:11px 12px;transition:.2s}
+.scene-row b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2a373c;font-size:12px;flex:none}
+.scene-row.done b{background:#35d8df;color:#06292b}
+.scene-row button{margin-left:0;flex:none}
+.srow-main{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}
+.srow-who{font-size:10px;font-weight:900;color:#5de0d7;letter-spacing:.6px;text-transform:uppercase}
+.srow-who:empty{display:none}
+.srow-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:10px;font-weight:900;padding:4px 8px;border-radius:99px;background:#2a373c;color:#aab6ba;white-space:nowrap;flex:none}
+.chip.ok{background:#12372f;color:#7dffd6}
+.review-card{padding:14px}
+.review-stage{position:relative;min-height:260px;aspect-ratio:4/3}
+.review-stage img,.review-stage video{width:100%;height:100%;max-height:500px;object-fit:contain}
+.review-stage.swap img:not(.hidden),.review-stage.swap video:not(.hidden){animation:mediaIn .45s ease both}
+.review-fallback{padding:25px;text-align:center;color:#b7c3c7;font-size:15px;line-height:1.6}
+.review-done{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#173034e6,#05090bee);font-size:26px;font-weight:900;text-align:center;line-height:1.4;animation:pop .5s ease both}
+.review-done small{display:block;font-size:13px;color:#8ce6cf;font-weight:700}
+.review-time{text-align:center;color:#8ce6cf;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.review-item{transition:.2s}
+.review-item.active{border-color:#35d8df;background:#173034}
+.review-item .ri-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.review-item .ri-main i{font-style:normal;font-size:10px;color:#5de0d7;font-weight:900;text-transform:uppercase}
+.review-item .ri-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri-play{margin-left:0!important;background:#28383c;border:1px solid #5d7377;color:#fff;border-radius:8px;padding:7px 10px;flex:none}
+.review-item span.chip{margin-left:0}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:120;max-width:560px;margin:auto;background:#2b1219;border:1px solid #ff6474;color:#ffd9de;padding:12px 14px;border-radius:12px;font-size:13px;box-shadow:0 10px 30px #000a;animation:pop .3s ease both}
+
+
+/* Compatibilidad visual para las funciones nuevas, manteniendo el diseño original */
+button,select,label{font-family:inherit;touch-action:manipulation}
+button{cursor:pointer}
+body.dubmode{padding-top:12px}
+.dub-header-row{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px}
+.studio-badge{font-size:10px;font-weight:900;color:#62e6dc;background:#122e31;border:1px solid #295b60;padding:4px 9px;border-radius:99px}
+.rec-strip-left{display:flex;align-items:center;gap:9px}
+.rec-strip small{color:#f2b6bf;font-size:11px;display:block}
+.rec-strip .rec-time-box{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:#fff;background:#00000044;padding:4px 10px;border-radius:9px;border:1px solid #ff6b7e44}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#ff2d4a;box-shadow:0 0 12px #ff2d4a;flex:none;animation:blink 1s steps(2) infinite}
+.wave-wrap{margin:14px 0 10px;padding:8px 10px;border-radius:14px;background:#101528;border:1px solid #2b3150;transition:border-color .25s,box-shadow .25s}
+.wave-wrap.live{border-color:#ff4760;box-shadow:0 0 14px #ff355033}
+.wave-caption{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;color:#aab1ca;margin-bottom:5px;letter-spacing:.6px}
+.wave-wrap.live .wave-caption{color:#ff8b9a}
+.dub-wave{height:48px;margin:0;background:repeating-linear-gradient(90deg,transparent 0 18px,#ffffff08 18px 19px);display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}
+.dub-wave i{display:block;flex:1;max-width:6px;height:42px;border-radius:99px;background:linear-gradient(#55d8cf,#9b88ff);opacity:.55;transform:scaleY(.14);transform-origin:center;transition:transform .08s linear}
+.dub-wave.live i{background:linear-gradient(#ff6b7e,#ff3550);opacity:1}
+.record-under-note{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border-radius:11px;background:#3a0d16;border:1px solid #ff3b53;color:#ffd3d9;font-size:12px;font-weight:800;text-align:center;animation:pop .22s ease both}
+.record-under-note .dot{width:8px;height:8px;border-radius:50%;background:#ff3b56;animation:blink .9s steps(2) infinite}
+.ai-card{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(155deg,#181f38,#101926);border:1px solid #4c5bb8;box-shadow:0 8px 20px #0005}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ai-head strong{font-size:13px;color:#b8b0ff;letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.ai-pill{font-size:10px;font-weight:900;padding:3px 9px;border-radius:99px;background:#242e59;color:#7ef2e8;border:1px solid #48589e}
+.ai-step{font-size:12px;color:#dce4ff;margin-bottom:8px;min-height:18px}
+.ai-bar-track{height:8px;background:#0a0f1c;border-radius:99px;overflow:hidden;border:1px solid #2e3a66}
+.ai-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#9b88ff,#55d8cf);transition:width .25s ease}
+.ai-profiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ai-tag{font-size:10px;font-weight:800;padding:4px 9px;border-radius:8px;background:#1d2747;border:1px solid #3c4d85;color:#cfe2ff}
+.ai-tag b{color:#62e6dc}
+.ai-mode-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 11px;border-radius:11px;background:#0d1324;border:1px solid #2b3863;font-size:12px;color:#d6e2ff}
+.ai-mode-toggle select{background:#192342;border:1px solid #4d62a3;color:#fff;padding:6px 9px;border-radius:8px;font-weight:800;font-size:11px}
+.dub-btn.ai-btn{background:linear-gradient(110deg,#6c5ce7,#00cec9 65%,#81ecec);border-color:#a29bfe;color:#08121e}
+.chip.ai{background:#242959;color:#b9b2ff;border:1px solid #4b58b5}
+.dub-btn:hover:not(:disabled){filter:brightness(1.08)}
+.dub-btn:active,.back-dub:active,.zip-pick:active,.multi button:active{transform:scale(.97)}
+.mode-launch:hover{filter:brightness(1.06)}
+.back-dub:hover{filter:brightness(1.08)}
+.scene-screen{min-height:380px}
+.stage{display:grid;place-items:center;min-height:260px;overflow:hidden;border-radius:12px}
+.scene-media{width:100%;height:clamp(260px,76vw,480px);object-fit:contain}
+.review-stage{position:relative;min-height:280px;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
+.review-stage img,.review-stage video{width:100%;height:100%;max-height:500px;object-fit:contain;background:#090d18}
+.review-fallback{padding:25px;text-align:center;color:#b7c3c7;font-size:15px;line-height:1.6;width:100%;min-height:260px;display:grid;place-items:center}
+.review-status{font-size:13px;font-weight:700;color:#65e1d7;min-height:20px;margin-top:12px;padding:8px 10px;border-radius:10px;background:#0d1418;border:1px solid #24333a}
+@media(max-width:440px){
+  .scene-screen{min-height:360px;padding:10px}
+  .stage{min-height:240px}
+  .scene-media{height:clamp(250px,76vw,430px)}
+  .rec-strip{gap:8px;padding:9px}
+  .rec-strip .rec-time-box{font-size:20px}
+  .ai-mode-toggle{align-items:flex-start;flex-direction:column}
+}
+
+
+/* v0.0.2 */
+.stars{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none;overflow:hidden}
+body.dubmode .stars{display:block}
+.stars i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px #cfe4ff;opacity:.2;animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
+.stars b{position:absolute;top:-10px;width:2px;height:90px;background:linear-gradient(#fff,transparent);opacity:0;animation:shoot 8s linear infinite}
+@keyframes shoot{0%{transform:translate(0,0) rotate(35deg);opacity:0}3%{opacity:.9}16%{transform:translate(-360px,460px) rotate(35deg);opacity:0}100%{opacity:0}}
+.score-card{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(155deg,#241c3d,#10202a);border:1px solid #7a5cff;box-shadow:0 8px 22px #0006;animation:pop .35s ease both}
+.score-main{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.score-stars{font-size:30px;letter-spacing:3px;color:#ffd35a;text-shadow:0 0 12px #ffb80088}
+.score-num b{font-size:40px;font-weight:900;color:#7ef2e8;font-variant-numeric:tabular-nums}
+.score-num small{color:#9fb0cf;font-size:13px;margin-left:2px}
+.score-verdict{font-weight:900;font-size:14px;margin-bottom:10px;color:#e8ecff}
+.score-row{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;font-size:11px;font-weight:800;color:#c8d2f0;margin:6px 0}
+.score-row.na{opacity:.4}
+.score-row b{text-align:right;color:#7ef2e8}
+.score-said{margin-top:10px;padding:10px;border-radius:10px;background:#0b1220;border:1px solid #2e3a66;font-size:13px;line-height:1.45}
+.score-said small{display:block;font-size:10px;font-weight:900;color:#8f9bd1;letter-spacing:.6px;margin-bottom:3px}
+.score-said p{margin:0 0 8px;color:#fff}
+.score-said p:last-child{margin:0}
+.score-tips{display:grid;gap:6px;margin-top:10px}
+.score-tips span{font-size:12px;padding:8px 10px;border-radius:9px;background:#1b2440;border:1px solid #38478a;color:#dce4ff;line-height:1.4}
+.ai-listen{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:11px;background:#0d1324;border:1px solid #2b3863;font-size:12px;color:#d6e2ff;line-height:1.4}
+.ai-listen input{width:18px;height:18px;accent-color:#7ef2e8;flex:none}
+.live-text{margin:8px 0 2px;padding:9px 11px;border-radius:10px;background:#0b1220;border:1px dashed #5d6fd0;color:#cfe2ff;font-size:13px;min-height:20px;line-height:1.4}
+.sub-line{position:absolute;left:8px;right:8px;bottom:10px;z-index:4;text-align:center;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.68);color:#fff;font-weight:800;font-size:clamp(13px,3.6vw,18px);line-height:1.35;pointer-events:none}
+.sub-line small{display:block;font-size:10px;color:#5de0d7;letter-spacing:.7px;text-transform:uppercase;margin-bottom:2px}
+.export-box{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(160deg,#16262d,#0f1519);border:1px solid #35d8df;animation:pop .35s ease both}
+.export-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.export-head b{font-size:14px}
+.export-head .dub-btn{min-height:0;padding:8px 12px;font-size:12px}
+.export-note{font-size:11px;color:#9fb6bb;margin:8px 0;line-height:1.5}
+#exportPreview{width:100%;max-height:360px;border-radius:12px;background:#000;margin-top:10px}
+.export-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.export-actions a.dub-btn{display:grid;place-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="stars" id="stars" aria-hidden="true"></div>
+<div class="notes" id="notes"></div>
+<svg class="lines" viewBox="0 0 400 800" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#9b88ff"/><stop offset=".5" stop-color="#55d8cf"/><stop offset="1" stop-color="#ff7ac8"/></linearGradient></defs><path d="M-20 120 C 90 40, 200 220, 420 100"/><path d="M-20 300 C 120 220, 260 400, 420 280"/><path d="M-20 520 C 100 440, 240 620, 420 500"/><path d="M-20 700 C 140 620, 250 800, 420 680"/></svg>
+
+<!-- VISTA 1: EXTRACTOR DE AUDIO -->
+<main id="homeView">
+  <div class="top rise"><div class="logo">♫</div><div><div class="brand">AudioBot</div><div class="subbrand">Videos de muchos formatos. Audio listo para descargar.</div></div><div class="pill">GRATIS · SIN MONEDAS</div></div>
+  <button class="mode-launch" id="openDub" type="button">🎬 ABRIR DUB TOGETHER <span>➜</span></button>
+  <h1 class="rise" style="--d:.08s">Convertí tu video<br><span class="grad">en un archivo de audio.</span></h1>
+  <p class="lead rise" style="--d:.16s">Elegí un video de tu celular y AudioBot separará su sonido para que puedas descargarlo.</p>
+  <div class="wave rise" id="wave" style="--d:.2s"></div>
+  <section class="panel rise" style="--d:.24s">
+    <div class="drop" id="drop">
+      <div class="uploadicon">⬆</div>
+      <strong>Seleccioná tu video</strong>
+      <p>MP4, MOV, MKV, WEBM, AVI, WMV, FLV, 3GP y otros formatos compatibles.</p>
+      <label class="choose" for="file">Elegir video</label>
+      <input id="file" type="file" accept="video/*,.mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.mpeg,.mpg,.3gp,.3g2,.ts,.mts,.m2ts,.ogv,.vob,.asf,.divx,.mxf">
+      <div class="filename" id="filename">Todavía no seleccionaste ningún archivo</div>
+    </div>
+    <div class="preview" id="preview"><video id="videoPreview" controls playsinline webkit-playsinline preload="metadata"></video><div class="ph"><b>🎬</b><span>Vista previa no disponible en este navegador</span></div><div class="preview-label" id="previewLabel">Vista previa del video seleccionado</div></div>
+    <div class="row"><label for="format">¿En qué formato querés el audio?</label><select class="format" id="format"><option value="mp3" selected>MP3 (rápido)</option><option value="wav">WAV (rápido, sin compresión)</option><option value="m4a">M4A (usa motor adicional)</option><option value="webm">WEBM Opus (usa motor adicional)</option></select></div>
+    <p class="help">MP3 y WAV se crean al instante en tu navegador, sin reproducir el video. M4A y WEBM usan un motor adicional que tarda más la primera vez.</p>
+    <button class="action" id="go" type="button" disabled>Extraer audio</button>
+    <div class="status" id="status"><div class="botline"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div><strong id="statusTitle">AudioBot está preparando todo…</strong></div><div class="detail" id="detail">Esto puede tardar un poco según el tamaño del video.</div><div class="track"><div class="bar" id="bar"></div></div></div>
+    <div class="result" id="result"><div class="confetti" id="confetti"></div><div class="head"><span class="tick">✓</span><strong>¡Tu audio está listo!</strong></div><div class="detail" id="resultName"></div><div class="deck"><div class="disc"></div><div class="vis" id="vis"></div></div><audio id="player" controls></audio><a class="download" id="download" href="#" download>⬇ Descargar audio</a><button class="share" id="share" type="button">⤴ Compartir / guardar</button></div>
+    <p class="note">El archivo se procesa en tu navegador; no se envía a un chat ni se guarda en un servidor. No hay monedas ni cuotas. Videos muy grandes pueden superar la memoria disponible del celular.</p>
+  </section>
+  <div class="features rise" style="--d:.32s"><div class="feature"><b>♾</b>Sin créditos</div><div class="feature"><b>🔒</b>Procesamiento local</div><div class="feature"><b>⚡</b>MP3 al instante</div></div>
+  <footer>AudioBot · Herramienta gratuita para extraer audio de tus propios videos</footer>
+</main>
+
+<!-- VISTA 2: DUB TOGETHER -->
+<section id="dubView" class="dub-view hidden">
+  <div class="dub-top">
+    <button class="back-dub" id="backAudio" type="button">← VOLVER</button>
+    <div class="dub-brand"><small>MULTIPLAYER STUDIO · v0.0.2</small><b>DUB TOGETHER</b></div>
+  </div>
+  <div class="multi">
+    <div><small>LOCAL DUBBING MODE</small><strong id="packTitle">CREÁ TU DOBLAJE</strong></div>
+    <button id="openZipTop" type="button">IMPORTAR ZIP ➜</button>
+  </div>
+  <div class="dub-panel">
+    <div class="dub-header-row">
+      <div class="dub-label">CHOOSER VISION · ESCENA ACTUAL</div>
+      <span class="studio-badge" id="studioMicBadge">🎙 MIC LISTO</span>
+    </div>
+
+    <!-- Área amplia de escenas -->
+    <div class="scene-screen" id="sceneScreen">
+      <div class="scene-meta">
+        <span class="cue-dot"></span>
+        <span>CUE <span id="cueTime">00:00</span></span>
+        <span style="margin-left:auto" id="sceneNumber">ESCENA 00</span>
+      </div>
+
+      <div class="stage">
+        <img id="dubImage" class="scene-media hidden" alt="Escena del doblaje">
+        <video id="dubVideo" class="scene-media hidden" controls playsinline webkit-playsinline preload="auto"></video>
+        <div id="emptyScene" class="scene-media scene-empty">🎬<br>Importá un ZIP para cargar tus escenas</div>
+        <div id="sceneFallback" class="scene-media scene-empty hidden"></div>
+        <div class="rec-flash hidden" id="recFlash">● REC</div>
+        <div class="sub-line hidden" id="dubSub"></div>
+      </div>
+
+      <!-- Indicador con temporizador en vivo durante la grabación -->
+      <div class="rec-strip hidden" id="recStrip">
+        <div class="rec-strip-left">
+          <span class="rec-dot"></span>
+          <div>
+            <b>GRABACIÓN EN CURSO</b>
+            <small>Hablá cerca del micrófono…</small>
+          </div>
+        </div>
+        <span class="rec-time-box" id="recTimer">00:00</span>
+      </div>
+      <div class="live-text hidden" id="liveText"></div>
+
+      <div class="dialogue-box">
+        <div class="scene-title" id="dubTitle">TU LÍNEA</div>
+        <div class="scene-line" id="dubLine">Todavía no hay escenas cargadas</div>
+      </div>
+    </div>
+
+    <!-- Ondas de audio reales del micrófono -->
+    <div class="wave-wrap" id="waveWrap">
+      <div class="wave-caption">
+        <span id="waveLabel">MONITOR DE AUDIO DEL MICRÓFONO</span>
+        <span id="waveDb">EN ESPERA</span>
+      </div>
+      <div class="dub-wave" id="dubWave"></div>
+    </div>
+
+    <div class="dub-progress"><span>ON CLIP</span><b id="clipCurrent">00</b><span>/ <span id="clipTotal">00</span></span></div>
+    <div class="dub-track"><div id="dubBar"></div></div>
+    <div style="font-size:12px;font-weight:800;color:#aeb9bd;text-align:center" id="recordCount">0 DE 0 GRABADOS</div>
+
+    <div class="dub-actions">
+      <button class="dub-btn" id="hearScene" type="button">▶ Escuchar escena</button>
+      <button class="dub-btn primary" id="startRecord" type="button">🔴 Grabar doblaje</button>
+
+      <!-- Indicación visible debajo del botón de grabar mientras la grabación está en curso -->
+      <div class="record-under-note hidden" id="recordUnderNote" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <span>Grabación en curso — Tocá «GRABANDO…» para detener y guardar tu voz</span>
+      </div>
+
+      <button class="dub-btn" id="prevScene" type="button">◀ Escena anterior</button>
+      <button class="dub-btn" id="nextScene" type="button">Siguiente escena ▶</button>
+      <button class="dub-btn dark" id="playDub" type="button" disabled>▶ Reproducir doblaje</button>
+      <button class="dub-btn dark" id="watchDub" type="button" disabled>🎞 Ver escena con mi voz</button>
+      <button class="dub-btn ai-btn dub-full" id="runAiDub" type="button" disabled>🤖 ANALIZAR CON IA Y PONER VOZ AL PERSONAJE</button>
+      <button class="dub-btn primary dub-full" id="openReview" type="button" disabled>✨ VER DOBLAJE COMPLETO</button>
+      <button class="dub-btn dark dub-full" id="exportTakes" type="button" disabled>⬇ Exportar mis tomas (ZIP)</button>
+      <button class="dub-btn primary dub-full" id="exportVideoDub" type="button" disabled>🎞 EXPORTAR VIDEO DEL DOBLAJE</button>
+    </div>
+
+    <!-- Panel de progreso y perfil de Voz IA -->
+    <div class="ai-card hidden" id="aiCard">
+      <div class="ai-head">
+        <strong>🤖 MOTOR VOCAL IA · PERSONAJES</strong>
+        <span class="ai-pill" id="aiBadge">LISTO</span>
+      </div>
+      <div class="ai-step" id="aiStep">Listo para analizar escenas y aplicar voz al personaje.</div>
+      <div class="ai-bar-track"><div class="ai-bar-fill" id="aiBar"></div></div>
+      <div class="ai-profiles" id="aiProfiles"></div>
+      <div class="ai-mode-toggle">
+        <span>Modo de voz en doblaje:</span>
+        <select id="aiVoiceMode">
+          <option value="hybrid" selected>IA + Tu voz (híbrido inteligente)</option>
+          <option value="character">Voz IA del personaje en todas</option>
+          <option value="natural">Solo mi voz grabada</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="ai-listen"><input type="checkbox" id="aiListen" checked><span>🎧 La IA escucha y transcribe lo que decís para calificarte (Chrome + internet). Si tu celular no graba con esto activado, desactivalo.</span></label>
+    <div class="score-card hidden" id="scoreCard">
+      <div class="ai-head"><strong>🎯 IA CRÍTICA · CALIFICACIÓN</strong><span class="ai-pill" id="scoreBadge">ESCENA 00</span></div>
+      <div class="score-main"><div class="score-stars" id="scoreStars">☆☆☆☆☆</div><div class="score-num"><b id="scoreNum">--</b><small>/100</small></div></div>
+      <div class="score-verdict" id="scoreVerdict"></div>
+      <div class="score-row" id="scoreText"><span>Texto</span><div class="ai-bar-track"><div class="ai-bar-fill" id="scoreTextBar"></div></div><b id="scoreTextVal">—</b></div>
+      <div class="score-row" id="scoreRhythm"><span>Ritmo</span><div class="ai-bar-track"><div class="ai-bar-fill" id="scoreRhythmBar"></div></div><b id="scoreRhythmVal">—</b></div>
+      <div class="score-row" id="scoreVoice"><span>Voz</span><div class="ai-bar-track"><div class="ai-bar-fill" id="scoreVoiceBar"></div></div><b id="scoreVoiceVal">—</b></div>
+      <div class="score-said"><small>LO QUE DIJISTE</small><p id="scoreSaid"></p><small>LO QUE DEBÍAS DECIR</small><p id="scoreTarget"></p></div>
+      <div class="score-tips" id="scoreTips"></div>
+    </div>
+
+    <div id="recordStatus" class="dub-status">Importá escenas para comenzar.</div>
+    <audio id="dubAudio" class="recorded-audio" controls hidden></audio>
+    <a id="dubDownload" class="dub-download hidden" download="mi-doblaje.webm">⬇ Descargar mi grabación</a>
+
+    <div class="zip-box">
+      <strong>📦 IMPORTAR ESCENAS DESDE ZIP</strong>
+      <p>Subí un ZIP con imágenes, videos o audios para convertirlos en clips de doblaje, o un paquete de doblaje completo.</p>
+      <label class="zip-pick" for="zipInput">ELEGIR ARCHIVO ZIP</label>
+      <input class="zip-input" id="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed">
+      <div class="zip-help">Acepta paquetes de doblaje (.txt con caption, .png, .mp3, dub_video y _backing_track), un scenes.json con título y diálogo, o simplemente archivos ordenados por nombre.</div>
+    </div>
+
+    <div class="scene-list" id="sceneList"></div>
+    <p class="dub-note">Las grabaciones y el análisis vocal IA se procesan localmente en tu navegador. Permití el acceso al micrófono cuando el navegador lo solicite.</p>
+  </div>
+</section>
+
+<!-- VISTA 3: REVISIÓN FINAL -->
+<section id="reviewView" class="review-view hidden">
+  <div class="dub-top">
+    <button class="back-dub" id="backReview" type="button">← VOLVER AL EDITOR</button>
+    <div class="dub-brand"><small>FINAL PLAYBACK</small><b>MI DOBLAJE</b></div>
+  </div>
+  <div class="review-card">
+    <div class="dub-label" style="margin-bottom:10px">🎬 VISTA PREVIA FINAL · ESCENAS + VOZ DEL PERSONAJE</div>
+    <div class="review-stage" id="reviewStage">
+      <img id="reviewImage" class="hidden" alt="Escena del doblaje final">
+      <video id="reviewVideo" class="hidden" playsinline webkit-playsinline controls preload="auto"></video>
+      <div id="reviewFallback" class="review-fallback hidden"></div>
+      <div id="reviewEmpty" style="color:#b7c3c7;text-align:center;padding:25px">Tu doblaje aparecerá aquí.</div>
+      <div class="sub-line hidden" id="reviewSub"></div>
+      <div class="review-done hidden" id="reviewDone"><div>✨ ¡Doblaje completo!<small id="reviewDoneInfo"></small></div></div>
+    </div>
+    <div class="review-sub" id="reviewTitle">VISTA PREVIA</div>
+    <div class="review-caption" id="reviewLine">Grabá tus escenas o activá la IA para ver el resultado.</div>
+    <div class="dub-progress"><span>ESCENA</span><b id="reviewCurrent">00</b><span>/ <span id="reviewTotal">00</span></span></div>
+    <div class="dub-track"><div id="reviewBar"></div></div>
+    <div class="review-time" id="reviewTime">00:00</div>
+    <audio id="reviewAudio" class="review-audio" controls></audio>
+    <div class="review-controls">
+      <button class="dub-btn primary dub-full" id="playAllReview" type="button">▶ REPRODUCIR TODO</button>
+      <button class="dub-btn primary dub-full" id="exportVideoReview" type="button">🎞 EXPORTAR VIDEO</button>
+      <button class="dub-btn ai-btn dub-full" id="aiAnalyzeReview" type="button">🤖 ANALIZAR CON IA Y PONER VOZ AHORA</button>
+      <button class="dub-btn dark" id="pauseReview" type="button">⏸ PAUSAR</button>
+      <button class="dub-btn dark" id="stopReview" type="button">■ DETENER</button>
+      <button class="dub-btn" id="prevReview" type="button">◀ Escena anterior</button>
+      <button class="dub-btn" id="nextReview" type="button">Escena siguiente ▶</button>
+    </div>
+    <div class="review-status" id="reviewStatus">Vista previa lista.</div>
+    <div class="export-box hidden" id="exportBox">
+      <div class="export-head"><b id="exportTitle">Exportando video…</b><button class="dub-btn dark" id="exportCancel" type="button">✕ Cancelar</button></div>
+      <div class="dub-track"><div id="exportBar"></div></div>
+      <div class="export-note" id="exportNote"></div>
+      <video id="exportPreview" class="hidden" controls playsinline></video>
+      <div class="export-actions hidden" id="exportActions"><a id="exportLink" class="dub-btn primary" download="mi-doblaje.webm">⬇ Descargar video</a><button class="dub-btn" id="exportShare" type="button">⤴ Compartir</button></div>
+    </div>
+  </div>
+  <div class="review-list" id="reviewList"></div>
+  <p class="dub-note">Esta pantalla reproduce cada escena aplicando la voz IA del personaje o tu grabación; si una escena no tiene voz tuya, usa la voz sintetizada por IA o el audio original. La vista previa no modifica tus archivos originales.</p>
+</section>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const input = $('file'), go = $('go'), filename = $('filename'), statusBox = $('status'), title = $('statusTitle'), detail = $('detail'), bar = $('bar'), result = $('result'), download = $('download'), resultName = $('resultName'), format = $('format'), preview = $('preview'), previewLabel = $('previewLabel'), videoPreview = $('videoPreview'), drop = $('drop'), player = $('player');
+const MIMES = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', webm: 'audio/webm' };
+const NO_AUDIO = 'Este video no tiene una pista de audio reconocible, por eso no se puede extraer sonido.';
+
+function bars(el, n) {
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('i');
+    b.style.animationDelay = (-Math.random() * 1.4) + 's';
+    b.style.animationDuration = (0.8 + Math.random()) + 's';
+    b.style.height = (35 + Math.random() * 65) + '%';
+    el.appendChild(b);
+  }
+}
+bars($('wave'), 30);
+bars($('vis'), 24);
+for (let i = 0; i < 14; i++) {
+  const n = document.createElement('span');
+  n.textContent = '♪♫♬♩'[i % 4];
+  n.style.cssText = `left:${Math.random() * 100}%;font-size:${14 + Math.random() * 20}px;animation-duration:${12 + Math.random() * 14}s;animation-delay:${-Math.random() * 20}s`;
+  $('notes').appendChild(n);
+}
+function burst() {
+  const box = $('confetti');
+  box.innerHTML = '';
+  const colors = ['#9b88ff', '#62d9d0', '#ff7ac8', '#ffd166'];
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElement('i');
+    const a = Math.random() * 6.28, d = 60 + Math.random() * 90;
+    c.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 30}px;background:${colors[i % 4]};animation-delay:${Math.random() * .15}s`;
+    box.appendChild(c);
+  }
+}
+player.addEventListener('play', () => { result.classList.add('playing'); videoPreview.pause(); });
+player.addEventListener('pause', () => result.classList.remove('playing'));
+player.addEventListener('ended', () => result.classList.remove('playing'));
+videoPreview.addEventListener('play', () => player.pause());
+
+let lastDur = 0, outputBlob = null;
+function noVideo() {
+  preview.classList.add('novid');
+  previewLabel.textContent = 'La imagen de este video no se puede mostrar en tu navegador (códec no compatible), pero el audio se puede extraer igual.';
+}
+$('share').addEventListener('click', async () => {
+  if (!outputBlob) return;
+  const file = new File([outputBlob], download.download, { type: outputBlob.type });
+  try { await navigator.share({ files: [file], title: 'AudioBot' }); } catch (_) {}
+});
+let selected = null, outputUrl = null, previewUrl = null, ffmpeg = null, ffmpegPromise = null, busy = false;
+
+function setStatus(t, d, p) {
+  if (t) title.textContent = t;
+  if (d) detail.textContent = d;
+  if (p != null) bar.style.width = p + '%';
+}
+function showError(message) {
+  statusBox.classList.remove('busy');
+  setStatus('No se pudo convertir', message, 0);
+}
+function resetResult() {
+  result.classList.remove('show');
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  if (outputUrl) URL.revokeObjectURL(outputUrl);
+  outputUrl = null;
+  download.removeAttribute('href');
+}
+function isVideoFile(file) {
+  return file && (file.type.startsWith('video/') ||
+    /\.(mp4|m4v|mov|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|3g2|ts|mts|m2ts|ogv|vob|asf|divx|mxf)$/i.test(file.name));
+}
+const tick = () => new Promise(r => setTimeout(r));
+
+input.addEventListener('change', () => {
+  selected = input.files?.[0] || null;
+  filename.textContent = selected
+    ? `${selected.name} · ${(selected.size / 1024 / 1024).toFixed(1)} MB`
+    : 'Todavía no seleccionaste ningún archivo';
+  go.disabled = !selected || busy;
+  statusBox.classList.remove('show', 'busy');
+  resetResult();
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  videoPreview.pause();
+  videoPreview.removeAttribute('src');
+  videoPreview.load();
+  preview.classList.remove('show');
+  previewLabel.textContent = 'Vista previa del video seleccionado';
+  preview.classList.remove('novid');
+  if (selected && isVideoFile(selected)) {
+    previewUrl = URL.createObjectURL(selected);
+    videoPreview.onerror = () => { if (videoPreview.getAttribute('src')) noVideo(); };
+    videoPreview.onloadedmetadata = () => {
+      if (!videoPreview.videoWidth) return noVideo();
+      try { videoPreview.currentTime = 0.1; } catch (_) {}
+    };
+    videoPreview.src = previewUrl;
+    preview.classList.add('show');
+  }
+});
+
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('active'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('active'));
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.classList.remove('active');
+  const file = e.dataTransfer.files?.[0];
+  if (file) {
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+  }
+});
+
+async function decodeFast(file) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  try {
+    return await ctx.decodeAudioData(await file.arrayBuffer());
+  } finally {
+    ctx.close().catch(() => {});
+  }
+}
+
+function toWav(ab) {
+  const ch = Math.min(2, ab.numberOfChannels), len = ab.length, rate = ab.sampleRate;
+  const view = new DataView(new ArrayBuffer(44 + len * ch * 2));
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, 'RIFF'); view.setUint32(4, 36 + len * ch * 2, true);
+  text(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, ch, true); view.setUint32(24, rate, true);
+  view.setUint32(28, rate * ch * 2, true); view.setUint16(32, ch * 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, len * ch * 2, true);
+  const chans = [];
+  for (let c = 0; c < ch; c++) chans.push(ab.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < ch; c++) {
+      const s = Math.max(-1, Math.min(1, chans[c][i]));
+      view.setInt16(o, s < 0 ? s * 32768 : s * 32767, true);
+      o += 2;
+    }
+  }
+  return new Blob([view], { type: 'audio/wav' });
+}
+
+function loadLame() {
+  if (window.lamejs) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
+    s.onload = ok;
+    s.onerror = () => fail(new Error('No se pudo cargar el codificador MP3.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function toMp3(ab) {
+  await loadLame();
+  const ch = Math.min(2, ab.numberOfChannels);
+  const enc = new lamejs.Mp3Encoder(ch, ab.sampleRate, 192);
+  const conv = a => {
+    const out = new Int16Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      const s = Math.max(-1, Math.min(1, a[i]));
+      out[i] = s < 0 ? s * 32768 : s * 32767;
+    }
+    return out;
+  };
+  const L = conv(ab.getChannelData(0));
+  const R = ch > 1 ? conv(ab.getChannelData(1)) : null;
+  const parts = [], step = 1152 * 20;
+  let last = performance.now();
+  for (let i = 0; i < L.length; i += step) {
+    const chunk = ch > 1
+      ? enc.encodeBuffer(L.subarray(i, i + step), R.subarray(i, i + step))
+      : enc.encodeBuffer(L.subarray(i, i + step));
+    if (chunk.length) parts.push(new Uint8Array(chunk));
+    if (performance.now() - last > 40) {
+      setStatus(null, null, 40 + Math.round(i / L.length * 55));
+      await tick();
+      last = performance.now();
+    }
+  }
+  const end = enc.flush();
+  if (end.length) parts.push(new Uint8Array(end));
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+async function loadFFmpegNow() {
+  const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js')
+  ]);
+  const sources = [
+    { core: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd', lib: 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm' },
+    { core: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd', lib: 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm' }
+  ];
+  let lastError = null;
+  for (const source of sources) {
+    const candidate = new FFmpeg();
+    candidate.on('progress', ({ progress }) => {
+      setStatus('Extrayendo el audio…', null, Math.max(25, Math.min(99, Math.round((progress || 0) * 100))));
+    });
+    try {
+      setStatus(null, 'Descargando y preparando el motor de audio…', 10);
+      const getText = async url => {
+        const r = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+        if (!r.ok) throw new Error(`No se pudo descargar ${url} (${r.status}).`);
+        return r.text();
+      };
+      const [worker, consts, errors] = await Promise.all([
+        getText(`${source.lib}/worker.js`), getText(`${source.lib}/const.js`), getText(`${source.lib}/errors.js`)
+      ]);
+      const blobJs = code => URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      const constURL = blobJs(consts), errorsURL = blobJs(errors);
+      const patched = worker
+        .replaceAll('./const.js', constURL).replaceAll('./errors.js', errorsURL)
+        .replaceAll('"const.js"', JSON.stringify(constURL)).replaceAll("'const.js'", JSON.stringify(constURL))
+        .replaceAll('"errors.js"', JSON.stringify(errorsURL)).replaceAll("'errors.js'", JSON.stringify(errorsURL));
+      const classWorkerURL = blobJs(patched);
+      const coreURL = await toBlobURL(`${source.core}/ffmpeg-core.js`, 'text/javascript');
+      const wasmURL = await toBlobURL(`${source.core}/ffmpeg-core.wasm`, 'application/wasm');
+      await candidate.load({ coreURL, wasmURL, classWorkerURL });
+      ffmpeg = candidate;
+      return;
+    } catch (error) {
+      lastError = error;
+      try { candidate.terminate(); } catch (_) {}
+    }
+  }
+  throw new Error('No se pudo iniciar el motor de conversión. Revisá tu internet y abrí AudioBot desde una página HTTPS. Los bloqueadores de contenido o el ahorro de datos pueden impedir la descarga. Detalle: ' + (lastError?.message || 'carga fallida'));
+}
+
+function loadFFmpeg() {
+  if (ffmpeg) return Promise.resolve();
+  if (!ffmpegPromise) ffmpegPromise = loadFFmpegNow().finally(() => { ffmpegPromise = null; });
+  return ffmpegPromise;
+}
+
+async function viaFFmpeg(file, ext) {
+  setStatus('Preparando el motor…', 'Se descarga una sola vez y queda en caché.', 8);
+  await loadFFmpeg();
+  const m = file.name.match(/\.([a-z0-9]{1,8})$/i);
+  const inName = 'entrada.' + (m ? m[1].toLowerCase() : 'mp4'), outName = 'salida.' + ext;
+  const logs = [];
+  const onLog = ({ message }) => logs.push(message || '');
+  ffmpeg.on('log', onLog);
+  try {
+    setStatus('Leyendo tu video…', 'Copiando el archivo al conversor.', 15);
+    await ffmpeg.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
+    setStatus('Extrayendo el audio…', 'Separando el sonido del video.', 25);
+    const codecs = {
+      mp3: ['-c:a', 'libmp3lame', '-q:a', '2'],
+      wav: ['-c:a', 'pcm_s16le'],
+      m4a: ['-c:a', 'aac', '-b:a', '192k', '-f', 'ipod'],
+      webm: ['-c:a', 'libopus', '-b:a', '128k']
+    };
+    const code = await ffmpeg.exec(['-i', inName, '-map', '0:a:0', '-vn', '-sn', '-dn', ...codecs[ext], outName]);
+    if (code !== 0) {
+      if (logs.some(l => /matches no streams|does not contain any stream/i.test(l))) throw new Error(NO_AUDIO);
+      throw new Error('No se pudo convertir el video. Puede tener un códec no compatible o estar dañado.');
+    }
+    const data = await ffmpeg.readFile(outName);
+    if (!data || !data.length) throw new Error(NO_AUDIO);
+    return new Blob([data], { type: MIMES[ext] });
+  } finally {
+    ffmpeg.off('log', onLog);
+    try { await ffmpeg.deleteFile(inName); } catch (_) {}
+    try { await ffmpeg.deleteFile(outName); } catch (_) {}
+  }
+}
+
+go.addEventListener('click', async () => {
+  if (!selected || busy) return;
+  busy = true;
+  go.disabled = true;
+  statusBox.classList.add('show', 'busy');
+  resetResult();
+  setStatus('AudioBot está trabajando…', 'Preparando todo.', 4);
+  try {
+    if (!isVideoFile(selected)) throw new Error('Elegí un archivo de video válido.');
+    if (!selected.size) throw new Error('El archivo está vacío. Volvé a seleccionarlo.');
+    const fmt = format.value;
+    let blob = null;
+    lastDur = 0;
+    if (fmt === 'mp3' || fmt === 'wav') {
+      try {
+        setStatus('Leyendo el video…', 'Decodificando el sonido directamente en tu navegador.', 12);
+        const ab = await decodeFast(selected);
+        if (!ab.length) throw new Error('sin audio');
+        lastDur = ab.duration;
+        setStatus('Creando tu archivo ' + fmt.toUpperCase() + '…', 'Esto toma unos segundos.', 40);
+        await tick();
+        blob = fmt === 'wav' ? toWav(ab) : await toMp3(ab);
+      } catch (e) {
+        console.warn('AudioBot (modo rápido):', e);
+        blob = null;
+        setStatus('Usando el conversor alternativo…', 'Este formato necesita el motor completo.', 8);
+      }
+    }
+    if (!blob) blob = await viaFFmpeg(selected, fmt);
+    if (!blob.size) throw new Error(NO_AUDIO);
+
+    outputUrl = URL.createObjectURL(blob);
+    const safeName = selected.name.replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '_') || 'audio';
+    download.href = outputUrl;
+    download.download = `${safeName}.${fmt}`;
+    outputBlob = blob;
+    player.preload = 'auto';
+    player.src = outputUrl;
+    player.load();
+    let canShare = false;
+    try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], 'a.' + fmt, { type: blob.type })] })); } catch (_) {}
+    $('share').style.display = canShare ? 'block' : 'none';
+    const t = Math.round(lastDur);
+    const mins = lastDur ? ` · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '';
+    resultName.textContent = `${fmt.toUpperCase()} · ${download.download} · ${(blob.size / 1024 / 1024).toFixed(1)} MB${mins}`;
+    statusBox.classList.remove('show', 'busy');
+    result.classList.add('show');
+    burst();
+  } catch (error) {
+    console.error('AudioBot:', error);
+    const message = error?.message || String(error);
+    if (/memory|out of memory|allocation failed/i.test(message)) {
+      showError('El video es demasiado grande para la memoria disponible del celular. Probá con una versión más corta o de menor tamaño.');
+    } else {
+      showError(message);
+    }
+  } finally {
+    busy = false;
+    go.disabled = !selected;
+  }
+});
+
+/* =========================================================
+   DUB TOGETHER: ESCENAS ZIP, GRABACIÓN CON ONDAS REALES Y VOZ IA
+   ========================================================= */
+const byId = id => document.getElementById(id);
+const homeView = byId('homeView'), dubView = byId('dubView'), reviewView = byId('reviewView');
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = s => { s = Math.max(0, Math.floor(s || 0)); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); };
+const escapeDub = v => String(v || 'Escena').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MEDIA_MIME = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+const mediaExt = /\.(mp4|webm|mov|m4v|ogv|mp3|wav|m4a|ogg|png|jpe?g|gif|webp)$/i;
+const extOf = n => (n.split('.').pop() || '').toLowerCase();
+const baseOf = n => n.split('/').pop();
+const kindOf = n => /^(png|jpe?g|gif|webp)$/.test(extOf(n)) ? 'image' : /^(mp3|wav|m4a|ogg)$/.test(extOf(n)) ? 'audio' : 'video';
+const natural = (x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' });
+const unq = v => (v || '').replace(/^"([\s\S]*)"$/, '$1');
+function parseIni(text) {
+  const o = {};
+  text.split(/\r?\n/).forEach(l => { const m = l.match(/^\s*([A-Za-z_]+)\s*=\s*(.*)$/); if (m) o[m[1]] = m[2].trim(); });
+  return o;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = byId('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 5500);
+}
+window.addEventListener('unhandledrejection', e => { console.error(e.reason); toast('Ocurrió un error: ' + ((e.reason && e.reason.message) || 'intentá de nuevo') + '. La app sigue funcionando.'); e.preventDefault(); });
+window.addEventListener('error', e => { console.error(e.error || e.message); toast('Ocurrió un error inesperado. La app sigue funcionando.'); });
+
+let zipLibPromise = null, dubScenes = [], dubIndex = 0, pack = null, gen = 0, focusIdx = 0, sceneTok = 0, sceneAudio = null;
+let recorder = null, recStream = null, micPermissionStream = null, recTimerId = null, recT0 = 0, meterRaf = null, meterCtx = null, isStartingRec = false;
+const recordings = new Map(), recUrls = new Map(), urlCache = new Map(), pinned = new Set();
+
+/* =========================================================
+   MOTOR DE ANÁLISIS Y VOZ IA PARA PERSONAJES (OFFLINE / SIN COSTO)
+   ========================================================= */
+const aiState = {
+  ready: false,
+  busy: false,
+  profiles: new Map(),     // personaje -> { label, pitch, rate, shift, robot, warm }
+  processedBlobs: new Map(), // sceneIndex -> Blob (voz del usuario transformada al personaje)
+  processedUrls: new Map()   // sceneIndex -> ObjectURL
+};
+
+function clearAiCache() {
+  aiState.processedUrls.forEach(u => URL.revokeObjectURL(u));
+  aiState.processedUrls.clear();
+  aiState.processedBlobs.clear();
+  aiState.profiles.clear();
+  aiState.ready = false;
+  byId('aiCard').classList.add('hidden');
+  byId('aiProfiles').replaceChildren();
+}
+
+function aiUrl(i) {
+  if (!aiState.processedBlobs.has(i)) return null;
+  if (!aiState.processedUrls.has(i)) {
+    aiState.processedUrls.set(i, URL.createObjectURL(aiState.processedBlobs.get(i)));
+  }
+  return aiState.processedUrls.get(i);
+}
+
+/* Clasifica el perfil vocal del personaje según nombre y texto del diálogo */
+function inferCharacterProfile(who, line, index) {
+  const w = (who || '').toLowerCase();
+  const l = (line || '').toLowerCase();
+  if (/robot|bot|ia|ai|androide|cyborg|sistema|voz|narrador/.test(w)) {
+    return { label: 'Sintético / Narrador IA', pitch: 0.96, rate: 1.0, shift: 0.94, robot: true, warm: false };
+  }
+  if (/niñ|chico|chica|peque|bebe|hada|princesa|girl|boy|kid|ana|luna|sofia|mia|emma/.test(w)) {
+    return { label: 'Agudo / Juvenil', pitch: 1.24, rate: 1.04, shift: 1.18, robot: false, warm: false };
+  }
+  if (/villano|jefe|rey|monstruo|demonio|titan|padre|abuelo|boss|king|dark|dr|prof/.test(w)) {
+    return { label: 'Grave / Épico', pitch: 0.78, rate: 0.95, shift: 0.82, robot: false, warm: true };
+  }
+  if (/[!¡]{1,}|corre|cuidado|no puede ser|qué|auxilio|fuego|ahora/.test(l)) {
+    return { label: 'Expresivo / Intenso', pitch: 1.08, rate: 1.07, shift: 1.06, robot: false, warm: true };
+  }
+  const presets = [
+    { label: 'Protagonista Natural', pitch: 1.04, rate: 1.02, shift: 1.03, robot: false, warm: true },
+    { label: 'Co-protagonista Claro', pitch: 1.14, rate: 1.01, shift: 1.11, robot: false, warm: false },
+    { label: 'Voz Profunda', pitch: 0.88, rate: 0.98, shift: 0.9, robot: false, warm: true }
+  ];
+  return presets[index % presets.length];
+}
+
+/* Procesa una grabación del usuario con DSP (timbre de personaje + compresión + brillo) */
+async function renderCharacterTake(blob, profile) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const decodeCtx = new AC();
+  let srcBuf;
+  try {
+    srcBuf = await decodeCtx.decodeAudioData(await blob.arrayBuffer());
+  } finally {
+    decodeCtx.close().catch(() => {});
+  }
+
+  const shift = profile.shift || 1.0;
+  const outLen = Math.max(1, Math.ceil(srcBuf.length / shift));
+  const off = new OfflineAudioContext(1, outLen, srcBuf.sampleRate);
+
+  const src = off.createBufferSource();
+  src.buffer = srcBuf;
+  src.playbackRate.value = shift;
+
+  // Ecualización y presencia vocal
+  const hp = off.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 95;
+
+  const tone = off.createBiquadFilter();
+  tone.type = 'peaking';
+  tone.frequency.value = profile.warm ? 240 : 2800;
+  tone.Q.value = 1.1;
+  tone.gain.value = profile.warm ? 4.5 : 4.0;
+
+  const comp = off.createDynamicsCompressor();
+  comp.threshold.value = -20;
+  comp.knee.value = 14;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.005;
+  comp.release.value = 0.14;
+
+  const gain = off.createGain();
+  gain.gain.value = 1.15;
+
+  src.connect(hp);
+  hp.connect(tone);
+  tone.connect(comp);
+  comp.connect(gain);
+  gain.connect(off.destination);
+
+  src.start(0);
+  const rendered = await off.startRendering();
+  return toWav(rendered);
+}
+
+/* Habla con Web Speech API (TTS en español) para escenas sin voz humana o modo personaje completo */
+function speakSceneTTS(sc, profile, run) {
+  return new Promise(resolve => {
+    const text = (sc.line || sc.title || '').replace(/^\[[^\]]*\]\s*/, '').trim();
+    if (!text || !('speechSynthesis' in window)) {
+      setTimeout(resolve, 2200);
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const esVoice = voices.find(v => /^es/i.test(v.lang) && /google|microsoft|natural|sabina|helena|pablo|raul|laura|monica/i.test(v.name))
+        || voices.find(v => /^es/i.test(v.lang));
+      if (esVoice) u.voice = esVoice;
+      u.lang = (esVoice && esVoice.lang) || 'es-ES';
+      u.pitch = Math.max(0.5, Math.min(1.8, profile.pitch || 1.0));
+      u.rate = Math.max(0.7, Math.min(1.4, profile.rate || 1.0));
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        clearInterval(guard);
+        resolve();
+      };
+      u.onend = done;
+      u.onerror = done;
+      const guard = setInterval(() => {
+        if (run !== R.run) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+          done();
+        }
+      }, 150);
+      window.speechSynthesis.speak(u);
+      // Respaldo por si el navegador móvil no dispara onend
+      setTimeout(done, Math.max(2400, text.length * 95));
+    } catch (_) {
+      setTimeout(resolve, 2000);
+    }
+  });
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+/* Ejecuta el análisis IA de unos segundos y aplica las voces a los personajes */
+async function runAiDubbingPipeline(openFinalAfter = false) {
+  if (!dubScenes.length) return setDubStatus('Importá primero un ZIP con escenas.', true);
+  if (aiState.busy) return;
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  stopPlayback();
+
+  aiState.busy = true;
+  const card = byId('aiCard');
+  const stepEl = byId('aiStep');
+  const barEl = byId('aiBar');
+  const badgeEl = byId('aiBadge');
+  const profilesBox = byId('aiProfiles');
+
+  card.classList.remove('hidden');
+  badgeEl.textContent = 'ANALIZANDO…';
+  byId('runAiDub').disabled = true;
+  byId('aiAnalyzeReview').disabled = true;
+
+  const setAiProgress = (pct, msg) => {
+    barEl.style.width = pct + '%';
+    stepEl.textContent = msg;
+    setDubStatus('🤖 IA: ' + msg);
+    if (!reviewView.classList.contains('hidden')) {
+      byId('reviewStatus').textContent = '🤖 IA: ' + msg;
+    }
+  };
+
+  try {
+    // Fase 1: Análisis de diálogos, emociones y personajes
+    setAiProgress(18, 'Analizando escenas, emociones y diálogos…');
+    await new Promise(r => setTimeout(r, 900));
+
+    aiState.profiles.clear();
+    dubScenes.forEach((sc, i) => {
+      const charKey = (sc.who || ('Personaje ' + (i + 1))).trim();
+      if (!aiState.profiles.has(charKey)) {
+        aiState.profiles.set(charKey, inferCharacterProfile(charKey, sc.line, i));
+      }
+      sc._aiChar = charKey;
+    });
+
+    profilesBox.replaceChildren(...Array.from(aiState.profiles.entries()).map(([name, prof]) => {
+      const tag = document.createElement('span');
+      tag.className = 'ai-tag';
+      tag.innerHTML = `🎭 <b>${escapeDub(name)}</b> · ${escapeDub(prof.label)}`;
+      return tag;
+    }));
+
+    // Fase 2: Calibración de timbre vocal
+    setAiProgress(52, 'Calibrando timbre vocal para ' + aiState.profiles.size + ' personaje(s)…');
+    await new Promise(r => setTimeout(r, 950));
+
+    // Fase 3: Procesamiento de tomas grabadas y síntesis para escenas pendientes
+    setAiProgress(82, 'Aplicando voz IA directamente a cada escena…');
+    aiState.processedUrls.forEach(u => URL.revokeObjectURL(u));
+    aiState.processedUrls.clear();
+    aiState.processedBlobs.clear();
+
+    for (let i = 0; i < dubScenes.length; i++) {
+      const sc = dubScenes[i];
+      const prof = aiState.profiles.get(sc._aiChar) || inferCharacterProfile('', sc.line, i);
+      if (recordings.has(i)) {
+        try {
+          const processed = await renderCharacterTake(recordings.get(i), prof);
+          aiState.processedBlobs.set(i, processed);
+        } catch (_) {
+          aiState.processedBlobs.set(i, recordings.get(i));
+        }
+      }
+    }
+    await new Promise(r => setTimeout(r, 650));
+
+    aiState.ready = true;
+    badgeEl.textContent = '✓ VOZ IA LISTA';
+    setAiProgress(100, '¡Listo! Voz IA aplicada directamente a todos los personajes.');
+    renderScene(false);
+    if (!reviewView.classList.contains('hidden')) renderReviewList();
+
+    if (openFinalAfter) {
+      openReviewScreen(true);
+    }
+  } catch (err) {
+    console.error(err);
+    badgeEl.textContent = 'ERROR';
+    setDubStatus('No se pudo completar el análisis IA: ' + err.message, true);
+  } finally {
+    aiState.busy = false;
+    byId('runAiDub').disabled = !dubScenes.length;
+    byId('aiAnalyzeReview').disabled = !dubScenes.length;
+  }
+}
+
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (!zipLibPromise) zipLibPromise = (async () => {
+    for (const url of ['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js']) {
+      try {
+        await new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = fail; document.head.appendChild(sc); });
+        if (window.JSZip) return window.JSZip;
+      } catch (_) {}
+    }
+    zipLibPromise = null;
+    throw new Error('No se pudo cargar el lector ZIP. Revisá tu conexión.');
+  })();
+  return zipLibPromise;
+}
+function setDubStatus(t, err) { const s = byId('recordStatus'); s.textContent = t; s.classList.toggle('err', !!err); }
+
+async function urlFor(entry) {
+  if (!entry) return null;
+  const key = entry.name;
+  if (urlCache.has(key)) { const u = urlCache.get(key); urlCache.delete(key); urlCache.set(key, u); return u; }
+  const blob = await entry.async('blob');
+  const u = URL.createObjectURL(blob.slice(0, blob.size, MEDIA_MIME[extOf(key)] || ''));
+  urlCache.set(key, u);
+  const fs = dubScenes[focusIdx], keep = new Set([fs && fs.entry && fs.entry.name, fs && fs.aud && fs.aud.name]);
+  for (const [k, v] of urlCache) {
+    if (urlCache.size <= 12) break;
+    if (!pinned.has(k) && !keep.has(k) && k !== key) { URL.revokeObjectURL(v); urlCache.delete(k); }
+  }
+  return u;
+}
+function clearCache() { urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache.clear(); pinned.clear(); }
+function recUrl(i) {
+  if (!recordings.has(i)) return null;
+  if (!recUrls.has(i)) recUrls.set(i, URL.createObjectURL(recordings.get(i)));
+  return recUrls.get(i);
+}
+function dropRec(i) { if (recUrls.has(i)) { URL.revokeObjectURL(recUrls.get(i)); recUrls.delete(i); } }
+
+/* Espera segura de carga de medios para evitar pantallas negras */
+const ready = el => new Promise(res => {
+  if (!el || el.readyState >= 2 || el.error) return res();
+  const t = setTimeout(res, 2200), f = () => { clearTimeout(t); res(); };
+  el.addEventListener('loadeddata', f, { once: true });
+  el.addEventListener('canplay', f, { once: true });
+  el.addEventListener('error', f, { once: true });
+});
+
+/* Inicialización de 44 barras de audio en tiempo real */
+const waveBars = [];
+for (let i = 0; i < 44; i++) {
+  const n = document.createElement('i');
+  byId('dubWave').appendChild(n);
+  waveBars.push(n);
+}
+
+/* Medidor real de micrófono con Web Audio API (ondas dinámicas al hablar) */
+function startMeter(stream) {
+  stopMeter();
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    meterCtx = new AC();
+    if (meterCtx.state === 'suspended') meterCtx.resume().catch(() => {});
+    const an = meterCtx.createAnalyser();
+    an.fftSize = 256;
+    an.smoothingTimeConstant = 0.72;
+    const src = meterCtx.createMediaStreamSource(stream);
+    src.connect(an);
+
+    const freqBuf = new Uint8Array(an.frequencyBinCount);
+    const timeBuf = new Uint8Array(an.fftSize);
+    const waveEl = byId('dubWave');
+    const wrapEl = byId('waveWrap');
+    const dbEl = byId('waveDb');
+    const labelEl = byId('waveLabel');
+
+    waveEl.classList.add('live');
+    wrapEl.classList.add('live');
+    labelEl.textContent = '🎙 CAPTURANDO VOZ EN VIVO';
+
+    const draw = () => {
+      if (!meterCtx) return;
+      an.getByteFrequencyData(freqBuf);
+      an.getByteTimeDomainData(timeBuf);
+
+      let sumSq = 0;
+      for (let i = 0; i < timeBuf.length; i++) {
+        const v = (timeBuf[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / timeBuf.length);
+      const voiceBoost = Math.min(1, rms * 5.2);
+      if (recStats) {
+        recStats.n++;
+        if (rms > 0.025) { const now = performance.now(); if (recStats.first == null) recStats.first = now; recStats.last = now; recStats.act++; recStats.sum += rms; }
+        if (recStats.first != null) recStats.span++;
+      }
+
+      if (dbEl) {
+        dbEl.textContent = voiceBoost > 0.14 ? '● VOZ DETECTADA' : 'SILENCIO';
+      }
+
+      const half = waveBars.length / 2;
+      for (let i = 0; i < waveBars.length; i++) {
+        const distFromCenter = Math.abs(i - half) / half;
+        const binIdx = Math.min(freqBuf.length - 1, Math.floor(distFromCenter * freqBuf.length * 0.55));
+        const freqVal = freqBuf[binIdx] / 255;
+        const energy = Math.max(freqVal * 1.15, voiceBoost * (1 - distFromCenter * 0.45));
+        const scale = Math.max(0.1, Math.min(1, 0.1 + energy * 0.92));
+        waveBars[i].style.transform = 'scaleY(' + scale.toFixed(3) + ')';
+      }
+      meterRaf = requestAnimationFrame(draw);
+    };
+    meterRaf = requestAnimationFrame(draw);
+  } catch (err) {
+    console.warn('Meter fallback:', err);
+  }
+}
+
+function stopMeter() {
+  if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+  if (meterCtx) { meterCtx.close().catch(() => {}); meterCtx = null; }
+  byId('dubWave').classList.remove('live');
+  byId('waveWrap').classList.remove('live');
+  byId('waveLabel').textContent = 'MONITOR DE AUDIO DEL MICRÓFONO';
+  byId('waveDb').textContent = 'EN ESPERA';
+  waveBars.forEach(b => { b.style.transform = 'scaleY(.14)'; });
+}
+
+function stopPlayback() {
+  clearInterval(segTimer);
+  setSub(byId('dubSub'), null, false);
+  const v = byId('dubVideo');
+  if (v) v.pause();
+  const a = byId('dubAudio');
+  if (a) a.pause();
+  if (sceneAudio) { sceneAudio.pause(); sceneAudio = null; }
+  byId('hearScene').textContent = '▶ Escuchar escena';
+}
+
+/* Control visual inmediato del botón de grabar y su indicador inferior */
+function setRecordingUI(on) {
+  byId('sceneScreen').classList.toggle('recording', on);
+  byId('recStrip').classList.toggle('hidden', !on);
+  byId('recFlash').classList.toggle('hidden', !on);
+  byId('recordUnderNote').classList.toggle('hidden', !on);
+
+  const badge = byId('studioMicBadge');
+  badge.textContent = on ? '🔴 GRABANDO' : '🎙 MIC LISTO';
+  badge.style.color = on ? '#ff8b9a' : '#62e6dc';
+  badge.style.borderColor = on ? '#ff4b63' : '#295b60';
+  badge.style.background = on ? '#3a0e16' : '#122e31';
+
+  const b = byId('startRecord');
+  b.classList.toggle('recording', on);
+  if (on) {
+    b.textContent = '⏹ GRABANDO… (DETENER)';
+  } else {
+    b.textContent = recordings.has(dubIndex) ? '🔴 Grabar otra vez' : '🔴 Grabar doblaje';
+    byId('cueTime').textContent = '00:00';
+    byId('recTimer').textContent = '00:00';
+  }
+}
+
+function fallback(msg) {
+  byId('dubVideo').classList.add('hidden');
+  byId('dubImage').classList.add('hidden');
+  const fb = byId('sceneFallback');
+  fb.textContent = msg;
+  fb.classList.remove('hidden');
+}
+
+/* Carga y renderizado de medios evitando pantalla negra en Android */
+async function showSceneMedia(sc, my) {
+  const img = byId('dubImage'), vid = byId('dubVideo');
+  if (await showPackVideo(sc, my)) return;
+  if (!sc.entry) { fallback('📝 Esta escena no tiene imagen. Leé tu línea y grabá tu voz.'); return; }
+  try {
+    const u = await urlFor(sc.entry);
+    if (my !== sceneTok) return;
+    if (sc.kind === 'image') {
+      img.onerror = () => fallback('No se pudo mostrar esta imagen.');
+      img.src = u;
+      img.classList.remove('hidden');
+    } else if (sc.kind === 'video') {
+      vid.onerror = () => { if (vid.getAttribute('src')) fallback('Tu navegador no puede reproducir este video (formato no compatible). Podés grabar tu voz igual.'); };
+      vid.onloadedmetadata = () => {
+        if (!vid.videoWidth) {
+          fallback('Este archivo no tiene imagen reproducible en tu navegador. Podés grabar tu voz igual.');
+        } else {
+          try { if (vid.currentTime < 0.05) vid.currentTime = 0.05; } catch (_) {}
+        }
+      };
+      vid.onloadeddata = () => {
+        vid.style.background = '#090e13';
+      };
+      vid.onended = stopPlayback;
+      vid.src = u;
+      vid.load();
+      vid.classList.remove('hidden');
+    } else {
+      fallback('🎧 Escena de audio');
+    }
+  } catch (err) {
+    if (my === sceneTok) fallback('No se pudo cargar esta escena: ' + err.message);
+  }
+}
+
+function renderList() {
+  byId('sceneList').replaceChildren(...dubScenes.map((x, i) => {
+    const row = document.createElement('div');
+    const has = recordings.has(i);
+    const hasAi = aiState.ready;
+    row.className = 'scene-row' + (i === dubIndex ? ' active' : '') + ((has || hasAi) ? ' done' : '');
+    const chipClass = has ? 'ok' : (hasAi ? 'ai' : '');
+    const chipText = has ? (hasAi ? '✓ Voz + IA' : '✓ Grabado') : (hasAi ? '🤖 Voz IA' : 'Pendiente');
+    row.innerHTML = `<b>${pad(i + 1)}</b><div class="srow-main"><span class="srow-who">${escapeDub(x.who || '').replace(/^Escena$/, '')}</span><span class="srow-line">${escapeDub(x.line || x.title || x.name)}</span></div><span class="chip ${chipClass}">${chipText}</span><button type="button" data-scene="${i}">ABRIR</button>`;
+    row.querySelector('button').addEventListener('click', () => { goScene(i); setDubStatus('Escena ' + (i + 1) + ' seleccionada.'); });
+    const sd = scoreData.get(i), ch = row.querySelector('.chip');
+    if (sd && ch) ch.textContent += ' · ' + '★'.repeat(sd.stars);
+    return row;
+  }));
+}
+
+function renderScene(animate = true) {
+  const sc = dubScenes[dubIndex], my = ++sceneTok;
+  focusIdx = dubIndex;
+  const screen = byId('sceneScreen'), img = byId('dubImage'), vid = byId('dubVideo'), fb = byId('sceneFallback');
+  if (animate) { screen.classList.remove('scene-change'); void screen.offsetWidth; screen.classList.add('scene-change'); }
+  img.classList.add('hidden'); vid.classList.add('hidden'); fb.classList.add('hidden');
+  const keepPackVid = !!(sc && packVideoUsable() && sc.a != null && vid.dataset.pk === pack.video.name);
+  img.removeAttribute('src'); vid.pause();
+  if (!keepPackVid) { vid.removeAttribute('src'); delete vid.dataset.pk; vid.load(); }
+  byId('emptyScene').classList.toggle('hidden', !!sc);
+  setRecordingUI(!!(recorder && recorder.state === 'recording'));
+  if (!sc) {
+    byId('dubTitle').textContent = 'TU LÍNEA';
+    byId('dubLine').textContent = 'Todavía no hay escenas cargadas';
+    byId('sceneNumber').textContent = 'ESCENA 00';
+    byId('clipCurrent').textContent = '00';
+    byId('clipTotal').textContent = '00';
+    byId('dubBar').style.width = '0%';
+    byId('recordCount').textContent = '0 DE 0 GRABADOS';
+    ['openReview', 'exportTakes', 'playDub', 'watchDub', 'runAiDub', 'exportVideoDub'].forEach(id => { byId(id).disabled = true; });
+    byId('dubAudio').hidden = true;
+    byId('dubDownload').classList.add('hidden');
+    byId('sceneList').replaceChildren();
+    return;
+  }
+  showSceneMedia(sc, my);
+  byId('dubTitle').textContent = sc.title || 'TU LÍNEA';
+  byId('dubLine').textContent = sc.line || sc.title || sc.name;
+  byId('sceneNumber').textContent = 'ESCENA ' + pad(dubIndex + 1);
+  byId('clipCurrent').textContent = pad(dubIndex + 1);
+  byId('clipTotal').textContent = pad(dubScenes.length);
+  byId('dubBar').style.width = ((dubIndex + 1) / dubScenes.length * 100) + '%';
+  const has = recordings.has(dubIndex);
+  const canPreview = recordings.size > 0 || aiState.ready;
+  byId('recordCount').textContent = recordings.size + ' DE ' + dubScenes.length + ' GRABADOS' + (aiState.ready ? ' · 🤖 IA ACTIVA' : '');
+  byId('runAiDub').disabled = !dubScenes.length;
+  byId('openReview').disabled = !canPreview;
+  byId('exportVideoDub').disabled = !canPreview;
+  byId('exportTakes').disabled = !recordings.size;
+  byId('playDub').disabled = !has;
+  byId('watchDub').disabled = !has;
+  const a = byId('dubAudio'), dl = byId('dubDownload');
+  a.hidden = !has;
+  if (has) {
+    const mode = byId('aiVoiceMode').value;
+    const u = (aiState.ready && mode !== 'natural' && aiUrl(dubIndex)) ? aiUrl(dubIndex) : recUrl(dubIndex);
+    if (a.getAttribute('src') !== u) { a.src = u; a.load(); }
+    dl.href = u;
+    dl.download = 'doblaje-escena-' + pad(dubIndex + 1) + '.' + (aiState.ready && mode !== 'natural' ? 'wav' : (/mp4|aac|m4a/.test(recordings.get(dubIndex).type) ? 'm4a' : 'webm'));
+    dl.classList.remove('hidden');
+  } else { a.removeAttribute('src'); dl.classList.add('hidden'); }
+  renderScoreCard(dubIndex);
+  renderList();
+}
+
+function goScene(i) {
+  if (!dubScenes.length) return setDubStatus('Importá primero un ZIP.', true);
+  if (i < 0) return setDubStatus('Estás en la primera escena.');
+  if (i >= dubScenes.length) return setDubStatus('Llegaste al final. ¡Terminaste todas las escenas!');
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  stopPlayback();
+  dubIndex = i;
+  renderScene();
+  setDubStatus('Escena ' + (i + 1) + ' de ' + dubScenes.length);
+}
+
+function friendlyZipError(err) {
+  const m = (err && err.message) || '';
+  if (/end of central directory|corrupt|invalid|not a zip|signature/i.test(m)) return 'El ZIP está dañado o incompleto. Volvé a descargarlo e intentá otra vez.';
+  if (/memory|allocation/i.test(m)) return 'Tu celular se quedó sin memoria con este ZIP. Probá con uno más liviano.';
+  return m || 'No se pudo abrir el ZIP.';
+}
+
+async function buildScenes(zip) {
+  const files = Object.values(zip.files).filter(f => !f.dir && !f.name.includes('__MACOSX') && !baseOf(f.name).startsWith('.'));
+  const byName = new Map(files.map(f => [baseOf(f.name).toLowerCase(), f]));
+  const txts = files.filter(f => /\.txt$/i.test(f.name)).sort(natural), pairs = [];
+  for (const f of txts) { const t = await f.async('string'); if (/^\s*caption\s*=/m.test(t)) pairs.push([f, t]); }
+  if (pairs.length) {
+    const scenes = pairs.map(([f, t]) => {
+      const o = parseIni(t), cap = unq(o.caption);
+      const m = cap.match(/^\[([^\]]*)\]\s*[“"]?([\s\S]*?)[”"]?\s*$/);
+      let chars = [], ts = [];
+      try { chars = JSON.parse(o.dub_characters || '[]'); } catch (_) {}
+      try { ts = JSON.parse(o.dub_timestamps || '[]'); } catch (_) {}
+      const stem = baseOf(f.name).replace(/\.[^.]+$/, '').toLowerCase();
+      const entry = byName.get(unq(o.image).toLowerCase()) || byName.get(stem + '.png') || null;
+      const aud = ['mp3', 'm4a', 'ogg', 'wav'].map(x => byName.get(stem + '.' + x)).find(Boolean) || null;
+      const who = m ? m[1] : (chars[0] || '');
+      return { name: baseOf(f.name), title: 'TU LÍNEA' + (who ? ' · ' + who.toUpperCase() : ''), line: m ? m[2] : cap, who, kind: entry ? 'image' : 'audio', entry: entry || aud, aud, a: ts.length ? Number(ts[0]) : null };
+    });
+    scenes.sort((p, q) => (p.a ?? 1e9) - (q.a ?? 1e9));
+    const info = byName.get('_pack_info.ini');
+    return {
+      scenes,
+      pack: {
+        title: info ? unq(parseIni(await info.async('string')).title) : '',
+        video: files.find(f => /^dub_video\./i.test(baseOf(f.name))) || null,
+        backing: files.find(f => /backing/i.test(baseOf(f.name)) && /\.(mp3|wav|m4a|ogg)$/i.test(f.name)) || null
+      }
+    };
+  }
+  const mf = byName.get('scenes.json');
+  let manifest = null;
+  if (mf) { try { manifest = JSON.parse(await mf.async('string')); } catch (_) { throw new Error('El archivo scenes.json no tiene un formato JSON válido.'); } }
+  const entries = Array.isArray(manifest) ? manifest : (manifest && manifest.scenes) || [];
+  if (entries.length) {
+    const scenes = [];
+    for (const ent of entries) {
+      const f = byName.get(baseOf(String(ent.file || ent.src || ent.name || '')).toLowerCase());
+      if (!f) continue;
+      scenes.push({ name: baseOf(f.name), title: ent.title || ent.name || baseOf(f.name), line: ent.line || ent.dialogue || ent.text || ent.title || '', who: ent.who || ent.character || '', kind: kindOf(f.name), entry: f, aud: null, a: null });
+    }
+    if (!scenes.length) throw new Error('No se encontraron escenas válidas. Revisá los nombres del scenes.json.');
+    return { scenes, pack: null };
+  }
+  const media = files.filter(f => mediaExt.test(f.name) && !/^(_|icon\.)/i.test(baseOf(f.name))).sort(natural);
+  if (!media.length) throw new Error('El ZIP no contiene imágenes, videos o audios compatibles.');
+  return { scenes: media.map(f => ({ name: baseOf(f.name), title: baseOf(f.name).replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '), line: 'Grabá tu diálogo para esta escena', who: '', kind: kindOf(f.name), entry: f, aud: null, a: null })), pack: null };
+}
+
+byId('openDub').addEventListener('click', async () => {
+  homeView.classList.add('hidden');
+  dubView.classList.remove('hidden');
+  document.body.classList.add('dubmode');
+  window.scrollTo(0, 0);
+  const badge = byId('studioMicBadge');
+  if (micPermissionStream && micPermissionStream.getAudioTracks().some(t => t.readyState === 'live')) {
+    badge.textContent = '🎙 MICRÓFONO PERMITIDO';
+    setDubStatus('Micrófono autorizado. Ya podés grabar tus escenas.');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    badge.textContent = '⚠ MICRÓFONO NO DISPONIBLE';
+    setDubStatus('Para usar el micrófono, abrí AudioBot desde Chrome en una página HTTPS.', true);
+    return;
+  }
+  badge.textContent = '🎙 SOLICITANDO ACCESO…';
+  setDubStatus('Permití el acceso al micrófono en la ventana del navegador.');
+  try {
+    micPermissionStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    badge.textContent = '🎙 MICRÓFONO PERMITIDO';
+    setDubStatus('✓ Micrófono autorizado. Ahora ya podés grabar tus escenas.');
+  } catch (err) {
+    micPermissionStream = null;
+    badge.textContent = '⚠ MICRÓFONO BLOQUEADO';
+    setDubStatus(err.name === 'NotAllowedError'
+      ? 'No se dio permiso al micrófono. Activá el permiso del sitio en Chrome y volvé a entrar.'
+      : (err.message || 'No se pudo acceder al micrófono.'), true);
+  }
+});
+byId('backAudio').addEventListener('click', () => {
+  if (micPermissionStream) { micPermissionStream.getTracks().forEach(t => t.stop()); micPermissionStream = null; }
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  stopPlayback();
+  dubView.classList.add('hidden'); homeView.classList.remove('hidden'); document.body.classList.remove('dubmode'); window.scrollTo(0, 0);
+});
+byId('openZipTop').addEventListener('click', () => byId('zipInput').click());
+byId('zipInput').addEventListener('change', async e => {
+  const input = e.target, file = input.files && input.files[0];
+  if (!file) return;
+  input.disabled = true;
+  try {
+    if (!/\.zip$/i.test(file.name) && !/zip/i.test(file.type)) throw new Error('Ese archivo no es un ZIP. Elegí un archivo con extensión .zip.');
+    if (file.size > 500 * 1024 * 1024) throw new Error('El ZIP pesa más de 500 MB y puede congelar tu celular. Probá con uno más liviano.');
+    setDubStatus('Cargando el lector ZIP…');
+    const JSZip = await loadZipLib();
+    setDubStatus('Abriendo ZIP…');
+    const built = await buildScenes(await JSZip.loadAsync(file));
+    gen++;
+    if (recorder && recorder.state === 'recording') recorder.stop();
+    stopPlayback(); clearCache(); clearAiCache();
+    recUrls.forEach(u => URL.revokeObjectURL(u)); recUrls.clear(); recordings.clear();
+    dubScenes = built.scenes; pack = built.pack; dubIndex = 0;
+    packVidFail = false; scoreData.clear();
+    ['dubVideo', 'reviewVideo'].forEach(id => { const e = byId(id); delete e.dataset.pk; });
+    byId('packTitle').textContent = (pack && pack.title) ? pack.title.toUpperCase() : 'CREÁ TU DOBLAJE';
+    renderScene();
+    setDubStatus('¡Listo! Se cargaron ' + dubScenes.length + ' escenas' + (pack && pack.video ? ' · con video' : '') + (pack && pack.backing ? ' · con pista de fondo' : '') + '.');
+  } catch (err) { console.error(err); setDubStatus(friendlyZipError(err), true); }
+  finally { input.disabled = false; input.value = ''; }
+});
+
+byId('hearScene').addEventListener('click', async () => {
+  const sc = dubScenes[dubIndex], v = byId('dubVideo');
+  if (!sc) return setDubStatus('Primero importá un ZIP.', true);
+  if (sceneAudio || !v.paused) { stopPlayback(); return; }
+  if (packVideoUsable() && sc.a != null && v.dataset.pk && !v.classList.contains('hidden')) {
+    try { await playPackSegment(sc, false); byId('hearScene').textContent = '■ Detener escucha'; } catch (_) { setDubStatus('Tocá el video para reproducirlo.', true); }
+    return;
+  }
+  if (sc.kind === 'video' && v.getAttribute('src')) {
+    v.muted = false;
+    try { v.currentTime = 0; } catch (_) {}
+    try {
+      await ready(v);
+      await v.play();
+      byId('hearScene').textContent = '■ Detener escucha';
+    } catch (_) { setDubStatus('Tocá el video para reproducirlo.', true); }
+    return;
+  }
+  const source = sc.aud || (sc.kind === 'audio' ? sc.entry : null);
+  if (!source) return setDubStatus('Esta escena es una imagen. Usala como referencia para grabar tu voz.');
+  try {
+    const a = new Audio(await urlFor(source));
+    sceneAudio = a; a.onended = stopPlayback;
+    await a.play();
+    byId('hearScene').textContent = '■ Detener escucha';
+  } catch (_) { sceneAudio = null; setDubStatus('No se pudo reproducir el audio original.', true); }
+});
+
+/* Grabación de doblaje con cambio inmediato de botón, temporizador y ondas reales */
+byId('startRecord').addEventListener('click', async () => {
+  if (!dubScenes.length) return setDubStatus('Primero importá un ZIP con escenas.', true);
+  if (isStartingRec) return;
+
+  if (recorder && recorder.state === 'recording') {
+    try { recorder.stop(); } catch (_) {}
+    return;
+  }
+
+  stopPlayback();
+  isStartingRec = true;
+  setRecordingUI(false);
+  setDubStatus('Activando micrófono…');
+
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      throw new Error('Tu navegador no permite grabar audio aquí. Abrí el archivo desde una página HTTPS en Chrome.');
+    }
+    if (micPermissionStream && micPermissionStream.getAudioTracks().some(t => t.readyState === 'live')) {
+      recStream = micPermissionStream;
+      micPermissionStream = null;
+    } else {
+      recStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+    }
+  } catch (err) {
+    isStartingRec = false;
+    setRecordingUI(false);
+    setDubStatus(err.name === 'NotAllowedError' ? 'Permití el acceso al micrófono para grabar.' : (err.message || 'No se pudo acceder al micrófono.'), true);
+    return;
+  }
+
+  const idx = dubIndex, myGen = gen, chunks = [];
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => {
+    try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; }
+  });
+
+  let rc;
+  try {
+    rc = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+  } catch (_) {
+    recStream.getTracks().forEach(t => t.stop());
+    recStream = null;
+    isStartingRec = false;
+    setRecordingUI(false);
+    setDubStatus('No se pudo iniciar la grabación en este navegador.', true);
+    return;
+  }
+
+  recorder = rc;
+  isStartingRec = false;
+
+  rc.ondataavailable = ev => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+
+  rc.onerror = () => {
+    setDubStatus('Hubo un error al grabar. Se está cerrando la grabación; probá de nuevo.', true);
+    try { if (rc.state !== 'inactive') rc.stop(); } catch (_) {
+      clearInterval(recTimerId);
+      recTimerId = null;
+      stopMeter();
+      if (recStream) recStream.getTracks().forEach(t => t.stop());
+      recStream = null;
+      recorder = null;
+      setRecordingUI(false);
+    }
+  };
+
+  rc.onstop = () => {
+    const secs = (performance.now() - recT0) / 1000;
+    stopListen();
+    clearInterval(recTimerId);
+    recTimerId = null;
+    stopMeter();
+    if (recStream) {
+      recStream.getTracks().forEach(t => t.stop());
+      recStream = null;
+    }
+    recorder = null;
+    byId('dubVideo').pause();
+    setRecordingUI(false);
+
+    if (myGen !== gen) return;
+
+    const blobType = rc.mimeType || mime || 'audio/webm';
+    const blob = new Blob(chunks, { type: blobType });
+    if (blob.size > 0 && secs > 0.25) {
+      dropRec(idx);
+      recordings.set(idx, blob);
+      scoreTake(idx, secs).catch(err => console.warn('IA crítica:', err));
+      if (aiState.processedUrls.has(idx)) {
+        URL.revokeObjectURL(aiState.processedUrls.get(idx));
+        aiState.processedUrls.delete(idx);
+        aiState.processedBlobs.delete(idx);
+      }
+      setDubStatus('✓ ¡Doblaje guardado para la escena ' + (idx + 1) + ' (' + fmtTime(secs) + ')! Tocá «ANALIZAR CON IA» cuando termines.');
+    } else {
+      setDubStatus('No se detectó audio suficiente. Probá de nuevo y hablá cerca del micrófono.', true);
+    }
+    renderScene(false);
+  };
+
+  recT0 = performance.now();
+  try {
+    rc.start(250);
+  } catch (err) {
+    recorder = null;
+    isStartingRec = false;
+    if (recStream) {
+      recStream.getTracks().forEach(t => t.stop());
+      recStream = null;
+    }
+    setRecordingUI(false);
+    setDubStatus('No se pudo iniciar la grabación. Cerrá y volvé a abrir el estudio e intentá otra vez.', true);
+    return;
+  }
+  setRecordingUI(true);
+  startMeter(recStream);
+  beginListen(idx);
+
+  const tickRec = () => {
+    const t = fmtTime((performance.now() - recT0) / 1000);
+    byId('recTimer').textContent = t;
+    byId('cueTime').textContent = t;
+  };
+  recTimerId = setInterval(tickRec, 200);
+  tickRec();
+
+  const v = byId('dubVideo');
+  if (packVideoUsable() && dubScenes[idx].a != null && v.dataset.pk && !v.classList.contains('hidden')) {
+    playPackSegment(dubScenes[idx], true).catch(() => {});
+  } else if (dubScenes[idx].kind === 'video' && v.getAttribute('src')) {
+    v.muted = true;
+    try { v.currentTime = 0; } catch (_) {}
+    v.play().catch(() => {});
+  }
+  setDubStatus('Grabando… hablá ahora. Tocá «GRABANDO… (DETENER)» al terminar.');
+});
+
+byId('prevScene').addEventListener('click', () => goScene(dubIndex - 1));
+byId('nextScene').addEventListener('click', () => goScene(dubIndex + 1));
+
+byId('playDub').addEventListener('click', () => {
+  const mode = byId('aiVoiceMode').value;
+  const u = (aiState.ready && mode !== 'natural' && aiUrl(dubIndex)) ? aiUrl(dubIndex) : recUrl(dubIndex);
+  if (!u) return;
+  stopPlayback();
+  const a = byId('dubAudio');
+  a.hidden = false;
+  if (a.getAttribute('src') !== u) { a.src = u; a.load(); }
+  a.currentTime = 0;
+  a.play().catch(() => setDubStatus('Tocá reproducir en el reproductor de audio.', true));
+});
+
+byId('watchDub').addEventListener('click', async () => {
+  const mode = byId('aiVoiceMode').value;
+  const sc = dubScenes[dubIndex];
+  const u = (aiState.ready && mode !== 'natural' && aiUrl(dubIndex)) ? aiUrl(dubIndex) : recUrl(dubIndex);
+  if (!sc || !u) return;
+  stopPlayback();
+  const a = byId('dubAudio'), v = byId('dubVideo');
+  a.hidden = false;
+  if (a.getAttribute('src') !== u) { a.src = u; a.load(); }
+  try {
+    const packSeg = !!(packVideoUsable() && sc.a != null && v.dataset.pk && !v.classList.contains('hidden'));
+    const useVid = packSeg || (sc.kind === 'video' && !v.classList.contains('hidden'));
+    if (useVid) { v.muted = true; try { v.currentTime = packSeg ? sc.a : 0; } catch (_) {} }
+    a.onended = () => { if (packSeg) v.pause(); setSub(byId('dubSub'), null, false); };
+    setSub(byId('dubSub'), dubIndex, true);
+    a.currentTime = 0;
+    await Promise.all([ready(a), useVid ? ready(v) : 0]);
+    await Promise.all([a.play(), useVid ? v.play() : 0]);
+    setDubStatus('Reproduciendo la escena y tu doblaje.');
+  } catch (_) { setDubStatus('Tocá reproducir en el video y en el audio para escucharlos juntos.', true); }
+});
+
+byId('runAiDub').addEventListener('click', () => runAiDubbingPipeline(true));
+byId('aiVoiceMode').addEventListener('change', () => {
+  renderScene(false);
+  if (!reviewView.classList.contains('hidden')) renderReviewList();
+});
+
+byId('exportTakes').addEventListener('click', async () => {
+  if (!recordings.size) return;
+  try {
+    setDubStatus('Preparando el ZIP de tus tomas…');
+    const JSZip = await loadZipLib(), z = new JSZip();
+    const mode = byId('aiVoiceMode').value;
+    recordings.forEach((b, i) => {
+      const sc = dubScenes[i];
+      const useAiBlob = aiState.ready && mode !== 'natural' && aiState.processedBlobs.has(i);
+      const finalBlob = useAiBlob ? aiState.processedBlobs.get(i) : b;
+      const ext = useAiBlob ? 'wav' : (/mp4|aac|m4a/.test(b.type) ? 'm4a' : 'webm');
+      z.file(pad(i + 1) + '_' + ((sc && sc.who) || 'escena').replace(/[^\w-]+/g, '_') + '.' + ext, finalBlob);
+    });
+    const out = await z.generateAsync({ type: 'blob' });
+    const file = new File([out], 'tomas-doblaje.zip', { type: 'application/zip' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        setDubStatus('Tomas compartidas.');
+        return;
+      }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(out); a.download = 'tomas-doblaje.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setDubStatus('ZIP de tomas listo.');
+  } catch (err) { setDubStatus('No se pudo exportar: ' + err.message, true); }
+});
+
+/* =========================================================
+   PANTALLA DE REVISIÓN FINAL (REPRODUCCIÓN SIN PANTALLA NEGRA + IA)
+   ========================================================= */
+const R = { run: 0, paused: false, busy: false, i: 0, t: 0, els: [], resume: [], iv: null, clockBase: 0 };
+const rvVid = byId('reviewVideo'), rvImg = byId('reviewImage'), rvAud = byId('reviewAudio');
+let rvTok = 0;
+
+const sleep = async (ms, run) => {
+  let left = ms;
+  while (left > 0 && run === R.run) {
+    await new Promise(r => setTimeout(r, 100));
+    if (!R.paused) left -= 100;
+  }
+};
+
+const waitEnd = (el, run) => new Promise(res => {
+  if (!el || el.ended || run !== R.run) return res();
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(iv);
+    clearTimeout(timer);
+    el.removeEventListener('ended', done);
+    el.removeEventListener('error', done);
+    res();
+  };
+  const duration = Number.isFinite(el.duration) && el.duration > 0
+    ? Math.min(el.duration * 1000 + 5000, 2 * 60 * 60 * 1000)
+    : 30000;
+  const timer = setTimeout(done, duration);
+  const iv = setInterval(() => {
+    if (run !== R.run || el.ended || el.error) done();
+  }, 150);
+  el.addEventListener('ended', done, { once: true });
+  el.addEventListener('error', done, { once: true });
+});
+
+function rvFallback(msg) {
+  rvVid.classList.add('hidden');
+  rvImg.classList.add('hidden');
+  const f = byId('reviewFallback');
+  f.textContent = msg;
+  f.classList.remove('hidden');
+}
+
+function setReviewText(i) {
+  const sc = dubScenes[i];
+  if (!sc) return;
+  R.i = i; focusIdx = i;
+  byId('reviewTitle').textContent = sc.title || sc.name;
+  byId('reviewLine').textContent = sc.line || sc.title || sc.name;
+  byId('reviewCurrent').textContent = pad(i + 1);
+  byId('reviewBar').style.width = ((i + 1) / dubScenes.length * 100) + '%';
+  byId('reviewList').querySelectorAll('.review-item').forEach((el, k) => el.classList.toggle('active', k === i));
+}
+
+function getPreferredAudioUrl(i) {
+  const mode = byId('aiVoiceMode').value;
+  if (aiState.ready && mode !== 'natural' && aiUrl(i)) return aiUrl(i);
+  return recUrl(i);
+}
+
+async function showReviewScene(i) {
+  const sc = dubScenes[i];
+  if (!sc) return;
+  setReviewText(i);
+  const my = ++rvTok, stage = byId('reviewStage');
+  byId('reviewFallback').classList.add('hidden');
+  byId('reviewEmpty').classList.add('hidden');
+  rvImg.classList.add('hidden');
+  rvVid.classList.add('hidden');
+  rvVid.pause();
+  stage.classList.remove('swap');
+  void stage.offsetWidth;
+  stage.classList.add('swap');
+
+  const ru = getPreferredAudioUrl(i);
+  if (ru) {
+    if (rvAud.getAttribute('src') !== ru) { rvAud.src = ru; rvAud.load(); }
+  } else {
+    rvAud.removeAttribute('src');
+    rvAud.load();
+  }
+
+  if (packVideoUsable() && sc.a != null && await showReviewPackVideo(sc, my)) return;
+  if (!sc.entry) return rvFallback('📝 ' + (sc.line || sc.title || 'Escena sin imagen'));
+  try {
+    const u = await urlFor(sc.entry);
+    if (my !== rvTok) return;
+    if (sc.kind === 'image') {
+      rvImg.onerror = () => rvFallback('No se pudo mostrar la imagen.');
+      rvImg.src = u;
+      rvImg.classList.remove('hidden');
+    } else if (sc.kind === 'video') {
+      rvVid.onerror = () => { if (rvVid.getAttribute('src')) rvFallback('Tu navegador no puede reproducir este video.'); };
+      rvVid.onloadedmetadata = () => {
+        if (!rvVid.videoWidth) {
+          rvFallback('Este archivo no tiene imagen reproducible en tu navegador.');
+        } else {
+          try { if (rvVid.currentTime < 0.05) rvVid.currentTime = 0.05; } catch (_) {}
+        }
+      };
+      rvVid.src = u;
+      rvVid.load();
+      rvVid.classList.remove('hidden');
+      await ready(rvVid);
+    } else {
+      rvFallback('🎧 ' + (sc.line || 'Escena de audio'));
+    }
+  } catch (_) {
+    if (my === rvTok) rvFallback('No se pudo cargar la escena.');
+  }
+}
+
+function stopReviewMedia() {
+  clearInterval(R.iv);
+  setReviewSub(null); rvSubUntil = 0;
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  rvAud.pause(); rvVid.pause();
+  R.els.forEach(p => { try { p.pause(); } catch (_) {} });
+  R.els = []; R.paused = false;
+  byId('pauseReview').textContent = '⏸ PAUSAR';
+}
+
+async function playSeq(from, run, count) {
+  const mode = byId('aiVoiceMode').value;
+  for (let i = from; i < Math.min(dubScenes.length, from + count); i++) {
+    if (run !== R.run) return false;
+    await showReviewScene(i);
+    if (run !== R.run) return false;
+    const sc = dubScenes[i];
+    const hasRec = recordings.has(i);
+    setReviewSub(i);
+    const useFullCharacterTTS = aiState.ready && mode === 'character';
+    const useHybridTTS = aiState.ready && mode === 'hybrid' && !hasRec;
+
+    let a = (!useFullCharacterTTS && hasRec) ? rvAud : null;
+    let orig = null;
+    if (!a && !useFullCharacterTTS && !useHybridTTS && sc.aud) {
+      orig = new Audio(await urlFor(sc.aud));
+      R.els.push(orig);
+      a = orig;
+    }
+
+    const packSeg = !!(packVideoUsable() && sc.a != null && rvVid.dataset.pk && !rvVid.classList.contains('hidden'));
+    const useVid = packSeg || (sc.kind === 'video' && !rvVid.classList.contains('hidden'));
+    if (useVid) {
+      rvVid.muted = true;
+      try { rvVid.currentTime = packSeg ? sc.a : 0; } catch (_) {}
+    }
+    if (a) a.currentTime = 0;
+    await Promise.all([a ? ready(a) : 0, useVid ? ready(rvVid) : 0]);
+    if (run !== R.run) return false;
+
+    if (useFullCharacterTTS || useHybridTTS) {
+      const prof = aiState.profiles.get(sc._aiChar) || inferCharacterProfile(sc.who, sc.line, i);
+      if (useVid) rvVid.play().catch(() => {});
+      await speakSceneTTS(sc, prof, run);
+    } else {
+      const started = await Promise.all([
+        a ? a.play().then(() => true).catch(() => false) : Promise.resolve(false),
+        useVid ? rvVid.play().then(() => true).catch(() => false) : Promise.resolve(false)
+      ]);
+      const waitFor = (a && started[0]) ? a : (useVid && started[1]) ? rvVid : null;
+      if (waitFor) await waitEnd(waitFor, run);
+      else await sleep(2500, run);
+    }
+    if (orig) orig.pause();
+    setReviewSub(null);
+  }
+  return run === R.run;
+}
+
+async function playTimeline(run) {
+  const items = dubScenes.map((sc, i) => ({ sc, i })).filter(x => x.sc.a != null).sort((p, q) => p.sc.a - q.sc.a);
+  if (!items.length) return playSeq(0, run, dubScenes.length);
+  byId('reviewStatus').textContent = 'Preparando el doblaje…';
+  const urls = [], imgs = [];
+  for (const x of items) {
+    const ru = getPreferredAudioUrl(x.i);
+    if (!ru && x.sc.aud) pinned.add(x.sc.aud.name);
+    urls.push(ru || (x.sc.aud ? await urlFor(x.sc.aud) : null));
+    if (x.sc.entry && x.sc.kind === 'image') { pinned.add(x.sc.entry.name); imgs.push(await urlFor(x.sc.entry)); } else imgs.push(null);
+  }
+  let vurl = null, bk = null;
+  if (pack.video) { pinned.add(pack.video.name); vurl = await urlFor(pack.video); }
+  if (pack.backing) { pinned.add(pack.backing.name); bk = new Audio(await urlFor(pack.backing)); }
+  if (run !== R.run) return false;
+  byId('reviewFallback').classList.add('hidden'); byId('reviewEmpty').classList.add('hidden');
+  if (vurl) {
+    rvVid.muted = true;
+    rvVid.onloadedmetadata = () => { try { if (rvVid.currentTime < 0.05) rvVid.currentTime = 0.05; } catch (_) {} };
+    rvVid.onerror = null;
+    rvVid.src = vurl;
+    rvVid.load();
+    rvVid.classList.remove('hidden');
+    rvImg.classList.add('hidden');
+  } else if (imgs[0]) {
+    rvImg.src = imgs[0];
+    rvImg.classList.remove('hidden');
+    rvVid.classList.add('hidden');
+  }
+  await Promise.all([bk ? ready(bk) : 0, vurl ? ready(rvVid) : 0]);
+  if (run !== R.run) return false;
+  const vidOk = () => vurl && !rvVid.error && rvVid.videoWidth > 0;
+  if (!vidOk() && imgs[0]) {
+    rvVid.classList.add('hidden');
+    rvImg.src = imgs[0];
+    rvImg.classList.remove('hidden');
+  }
+  if (bk) { R.els.push(bk); bk.play().catch(() => {}); }
+  if (vidOk()) rvVid.play().catch(() => {});
+  let k = 0;
+  const last = items[items.length - 1].sc.a + 6;
+  R.t = 0; R.clockBase = performance.now();
+  byId('reviewStatus').textContent = aiState.ready ? 'Reproduciendo doblaje con voz IA del personaje…' : 'Reproduciendo tu doblaje completo…';
+  const mode = byId('aiVoiceMode').value;
+  await new Promise(done => {
+    R.iv = setInterval(() => {
+      if (run !== R.run) { clearInterval(R.iv); return done(); }
+      if (R.paused) return;
+      const t = (performance.now() - R.clockBase) / 1000;
+      R.t = t;
+      byId('reviewTime').textContent = fmtTime(t);
+      if (rvSubUntil && t > rvSubUntil) { setReviewSub(null); rvSubUntil = 0; }
+      while (k < items.length && items[k].sc.a <= t) {
+        const idxItem = items[k].i;
+        const scItem = items[k].sc;
+        const useTts = aiState.ready && (mode === 'character' || (mode === 'hybrid' && !recordings.has(idxItem)));
+        if (useTts) {
+          const prof = aiState.profiles.get(scItem._aiChar) || inferCharacterProfile(scItem.who, scItem.line, idxItem);
+          speakSceneTTS(scItem, prof, run);
+        } else if (urls[k]) {
+          const au = new Audio(urls[k]); R.els.push(au); au.play().catch(() => {});
+        }
+        setReviewText(idxItem);
+        setReviewSub(idxItem); rvSubUntil = t + cueLen(idxItem);
+        if (vidOk()) { rvVid.classList.remove('hidden'); rvImg.classList.add('hidden'); }
+        else if (imgs[k]) { rvImg.src = imgs[k]; rvImg.classList.remove('hidden'); rvVid.classList.add('hidden'); }
+        k++;
+      }
+      const dur = Math.max(last, isFinite(rvVid.duration) ? rvVid.duration : 0, bk && isFinite(bk.duration) ? bk.duration : 0);
+      if (t > dur) { clearInterval(R.iv); done(); }
+    }, 40);
+  });
+  return run === R.run;
+}
+
+function finishReview() {
+  R.busy = false;
+  stopReviewMedia();
+  byId('reviewStatus').textContent = aiState.ready ? '¡Terminaste! Doblaje reproducido con la voz IA de cada personaje.' : '¡Terminaste! Viste todas las escenas con tu voz.';
+  byId('reviewDoneInfo').textContent = dubScenes.length + ' escenas · ' + (aiState.ready ? '🤖 Voz IA activa' : (recordings.size + ' con tu voz')) + avgScoreText();
+  const d = byId('reviewDone');
+  d.classList.remove('hidden');
+  setTimeout(() => d.classList.add('hidden'), 3500);
+}
+
+function renderReviewList() {
+  byId('reviewTotal').textContent = pad(dubScenes.length);
+  byId('reviewList').replaceChildren(...dubScenes.map((sc, i) => {
+    const el = document.createElement('div'), has = recordings.has(i);
+    const hasAi = aiState.ready;
+    el.className = 'review-item';
+    const label = has ? (hasAi ? '🤖 TU VOZ + IA' : '✓ TU VOZ') : (hasAi ? '🤖 VOZ IA' : (sc.aud ? 'ORIGINAL' : 'SIN AUDIO'));
+    const cls = has ? 'ok' : (hasAi ? 'ai' : '');
+    el.innerHTML = `<b>${pad(i + 1)}</b><div class="ri-main"><i>${escapeDub(sc.who || '').replace(/^Escena$/, '')}</i><span>${escapeDub(sc.line || sc.title || sc.name)}</span></div><span class="chip ${cls}">${label}</span><button class="ri-play" type="button">▶</button>`;
+    el.querySelector('.ri-play').addEventListener('click', async () => {
+      const run = ++R.run;
+      stopReviewMedia(); byId('reviewDone').classList.add('hidden');
+      R.busy = true; byId('reviewStatus').textContent = 'Revisando la escena ' + (i + 1) + '…';
+      const ok = await playSeq(i, run, 1);
+      if (run === R.run) { R.busy = false; stopReviewMedia(); if (ok) byId('reviewStatus').textContent = 'Escena ' + (i + 1) + ' revisada.'; }
+    });
+    return el;
+  }));
+}
+
+function openReviewScreen(autoPlay = false) {
+  if (!dubScenes.length || (!recordings.size && !aiState.ready)) {
+    setDubStatus('Primero grabá al menos una escena o activá «ANALIZAR CON IA».', true);
+    return;
+  }
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  stopPlayback();
+  dubView.classList.add('hidden'); reviewView.classList.remove('hidden'); window.scrollTo(0, 0);
+  byId('reviewStatus').textContent = aiState.ready ? 'Voz IA del personaje aplicada y lista para reproducir.' : 'Vista previa lista.';
+  byId('reviewTime').textContent = '00:00';
+  renderReviewList();
+  showReviewScene(autoPlay ? 0 : Math.min(dubIndex, dubScenes.length - 1));
+  if (autoPlay) {
+    setTimeout(() => byId('playAllReview').click(), 250);
+  }
+}
+
+function leaveReview() {
+  if (X.busy) X.cancel = true;
+  R.run++; R.busy = false; stopReviewMedia();
+  byId('reviewDone').classList.add('hidden');
+  reviewView.classList.add('hidden'); dubView.classList.remove('hidden'); window.scrollTo(0, 0);
+  pinned.clear();
+  renderScene(false);
+}
+
+byId('openReview').addEventListener('click', () => openReviewScreen(false));
+byId('backReview').addEventListener('click', leaveReview);
+byId('aiAnalyzeReview').addEventListener('click', () => runAiDubbingPipeline(true));
+
+byId('playAllReview').addEventListener('click', async () => {
+  if (!dubScenes.length || (!recordings.size && !aiState.ready)) return;
+  const run = ++R.run;
+  stopReviewMedia(); byId('reviewDone').classList.add('hidden');
+  R.busy = true;
+  try {
+    byId('reviewStatus').textContent = aiState.ready ? 'Reproduciendo doblaje con voz IA del personaje…' : 'Reproduciendo tu doblaje completo…';
+    const ok = (pack && (pack.video || pack.backing)) ? await playTimeline(run) : await playSeq(0, run, dubScenes.length);
+    if (run === R.run && ok) finishReview();
+  } catch (err) {
+    console.error(err);
+    if (run === R.run) { R.busy = false; stopReviewMedia(); byId('reviewStatus').textContent = 'No se pudo reproducir una escena. Probá escena por escena con el botón ▶.'; }
+  }
+});
+
+byId('pauseReview').addEventListener('click', () => {
+  if (!R.busy) return;
+  const btn = byId('pauseReview');
+  if (!R.paused) {
+    R.paused = true;
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.pause(); } catch (_) {} }
+    R.resume = [rvAud, rvVid, ...R.els].filter(e => e && !e.paused && !e.ended);
+    R.resume.forEach(e => e.pause());
+    btn.textContent = '▶ CONTINUAR';
+    byId('reviewStatus').textContent = 'En pausa.';
+  } else {
+    R.paused = false;
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.resume(); } catch (_) {} }
+    R.clockBase = performance.now() - (R.t || 0) * 1000;
+    R.resume.forEach(e => e.play().catch(() => {}));
+    btn.textContent = '⏸ PAUSAR';
+    byId('reviewStatus').textContent = 'Reproduciendo…';
+  }
+});
+
+byId('stopReview').addEventListener('click', () => {
+  R.run++; R.busy = false; stopReviewMedia();
+  rvAud.currentTime = 0;
+  try { rvVid.currentTime = 0; } catch (_) {}
+  byId('reviewDone').classList.add('hidden');
+  byId('reviewTime').textContent = '00:00';
+  byId('reviewStatus').textContent = 'Reproducción detenida.';
+  showReviewScene(R.i);
+});
+
+const stepReview = d => {
+  const i = R.i + d;
+  if (i < 0 || i >= dubScenes.length) return;
+  R.run++; R.busy = false; stopReviewMedia();
+  byId('reviewDone').classList.add('hidden');
+  showReviewScene(i);
+};
+byId('prevReview').addEventListener('click', () => stepReview(-1));
+byId('nextReview').addEventListener('click', () => stepReview(1));
+
+/* =========================================================
+   v0.0.2 · VIDEO EN PANTALLA, IA CRÍTICA, SUBTÍTULOS, EXPORTAR VIDEO, ESTRELLAS
+   ========================================================= */
+(function () {
+  const box = byId('stars');
+  for (let i = 0; i < 60; i++) {
+    const st = document.createElement('i'), sz = 1 + Math.random() * 2.4;
+    st.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${sz}px;height:${sz}px;animation-delay:${-Math.random() * 6}s;animation-duration:${2 + Math.random() * 4}s`;
+    box.appendChild(st);
+  }
+  for (let i = 0; i < 3; i++) {
+    const sh = document.createElement('b');
+    sh.style.left = (30 + i * 28 + Math.random() * 12) + '%';
+    sh.style.animationDelay = (i * 2.9 + Math.random() * 2) + 's';
+    box.appendChild(sh);
+  }
+})();
+
+let segTimer = null, packVidFail = false, recStats = null, curListen = null, rvSubUntil = 0;
+const scoreData = new Map();
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const X = { run: 0, busy: false, cancel: false, url: null, blob: null };
+
+const packVideoUsable = () => !!(pack && pack.video && !packVidFail);
+const cleanLine = t => String(t || '').replace(/^\[[^\]]*\]\s*/, '').replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim();
+const normTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function similarity(a, b) {
+  a = normTxt(a).slice(0, 400); b = normTxt(b).slice(0, 400);
+  if (!a || !b) return 0;
+  return Math.max(0, 1 - lev(a, b) / Math.max(a.length, b.length));
+}
+
+/* ---- Subtítulos: lo que dijiste (transcripción) o, si no hay, la línea del guion ---- */
+function subTextFor(i) {
+  const d = scoreData.get(i);
+  return (d && d.said) ? d.said : cleanLine((dubScenes[i] || {}).line);
+}
+function setSub(el, i, on) {
+  if (!el) return;
+  const text = (on && i != null) ? subTextFor(i) : '';
+  if (!text) { el.classList.add('hidden'); return; }
+  el.replaceChildren();
+  const who = (dubScenes[i] || {}).who;
+  if (who) { const w = document.createElement('small'); w.textContent = who; el.appendChild(w); }
+  el.appendChild(document.createTextNode(text));
+  el.classList.remove('hidden');
+}
+const setReviewSub = i => setSub(byId('reviewSub'), i, i != null);
+function cueLen(i) {
+  const d = scoreData.get(i), sc = dubScenes[i] || {};
+  return d ? d.secs + 0.3 : (sc._dur || 2.5) + 0.4;
+}
+function avgScoreText() {
+  const v = [...scoreData.values()];
+  if (!v.length) return '';
+  const avg = Math.round(v.reduce((n, x) => n + x.total, 0) / v.length);
+  return ' · 🎯 Nota IA: ' + avg + '/100 ' + '★'.repeat(Math.max(1, Math.round(avg / 20)));
+}
+
+/* ---- Video en la pantalla del editor: el personaje se ve en movimiento ---- */
+async function refDur(sc) {
+  if (sc._dur != null) return sc._dur;
+  sc._dur = 0;
+  const source = sc.aud || (sc.kind === 'audio' ? sc.entry : null);
+  if (!source) return 0;
+  try {
+    const u = await urlFor(source);
+    sc._dur = await new Promise(res => {
+      const a = new Audio(), t = setTimeout(() => res(0), 3000);
+      a.preload = 'metadata';
+      a.onloadedmetadata = () => { clearTimeout(t); res(isFinite(a.duration) ? a.duration : 0); };
+      a.onerror = () => { clearTimeout(t); res(0); };
+      a.src = u;
+    });
+  } catch (_) {}
+  return sc._dur;
+}
+async function showPackVideo(sc, my) {
+  if (!packVideoUsable() || sc.a == null) return false;
+  const vid = byId('dubVideo');
+  try {
+    pinned.add(pack.video.name);
+    const vu = await urlFor(pack.video);
+    if (my !== sceneTok) return true;
+    const seek = () => { try { vid.currentTime = Math.max(0, sc.a); } catch (_) {} };
+    if (vid.dataset.pk !== pack.video.name) {
+      vid.dataset.pk = pack.video.name;
+      vid.muted = true;
+      vid.onerror = () => { if (vid.getAttribute('src')) { packVidFail = true; renderScene(false); } };
+      vid.onloadedmetadata = () => { if (!vid.videoWidth) { packVidFail = true; renderScene(false); } else seek(); };
+      vid.onended = stopPlayback;
+      vid.src = vu;
+      vid.load();
+    } else seek();
+    vid.classList.remove('hidden');
+    return true;
+  } catch (_) { return false; }
+}
+async function playPackSegment(sc, mute) {
+  const v = byId('dubVideo');
+  clearInterval(segTimer);
+  v.muted = mute;
+  const dur = await refDur(sc);
+  try { v.currentTime = sc.a; } catch (_) {}
+  await ready(v);
+  await v.play();
+  const end = sc.a + (dur > 0 ? dur + 0.35 : 4);
+  segTimer = setInterval(() => {
+    if (v.currentTime >= end || v.paused) {
+      clearInterval(segTimer);
+      if (!v.paused) v.pause();
+      byId('hearScene').textContent = '▶ Escuchar escena';
+    }
+  }, 80);
+}
+async function showReviewPackVideo(sc, my) {
+  try {
+    pinned.add(pack.video.name);
+    const vu = await urlFor(pack.video);
+    if (my !== rvTok) return true;
+    const seek = () => { try { rvVid.currentTime = Math.max(0, sc.a); } catch (_) {} };
+    if (rvVid.dataset.pk !== pack.video.name) {
+      rvVid.dataset.pk = pack.video.name;
+      rvVid.muted = true;
+      rvVid.onerror = () => { if (rvVid.getAttribute('src')) { packVidFail = true; delete rvVid.dataset.pk; showReviewScene(R.i); } };
+      rvVid.onloadedmetadata = () => { if (!rvVid.videoWidth) { packVidFail = true; delete rvVid.dataset.pk; showReviewScene(R.i); } else seek(); };
+      rvVid.src = vu;
+      rvVid.load();
+    } else seek();
+    rvVid.classList.remove('hidden');
+    await ready(rvVid);
+    return true;
+  } catch (_) { return false; }
+}
+
+/* ---- IA crítica: escucha, transcribe y califica ---- */
+function beginListen(idx) {
+  recStats = { n: 0, act: 0, sum: 0, span: 0, first: null, last: null };
+  const live = byId('liveText'), L = { fin: '', int: '', acc: '', on: false, sr: null, err: '' };
+  curListen = L;
+  live.classList.remove('hidden');
+  if (!byId('aiListen').checked) { live.textContent = 'IA de escucha apagada: se califica por ritmo y volumen.'; return; }
+  if (!SpeechRec) { live.textContent = 'Este navegador no transcribe voz (usá Chrome). Se califica por ritmo y volumen.'; return; }
+  try {
+    const sr = new SpeechRec();
+    sr.lang = 'es-419'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
+    sr.onresult = ev => {
+      let fin = '', int = '';
+      for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) fin += r[0].transcript + ' '; else int += r[0].transcript; }
+      L.fin = fin.trim(); L.int = int.trim();
+      const t = (L.acc + ' ' + L.fin + ' ' + L.int).trim();
+      live.textContent = t ? '🎙 ' + t : '🎙 Escuchando…';
+    };
+    sr.onerror = ev => { L.err = ev.error || 'error'; if (/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(L.err)) L.on = false; };
+    sr.onend = () => { if (L.on) { L.acc = (L.acc + ' ' + L.fin + ' ' + L.int).trim(); L.fin = ''; L.int = ''; try { sr.start(); } catch (_) {} } };
+    L.on = true; L.sr = sr;
+    sr.start();
+    live.textContent = '🎙 Escuchando…';
+  } catch (err) { L.on = false; L.sr = null; L.err = String((err && err.message) || err); live.textContent = 'No se pudo activar la escucha de la IA. Se califica por ritmo y volumen.'; }
+}
+function stopListen() {
+  const L = curListen;
+  byId('liveText').classList.add('hidden');
+  if (!L) return;
+  L.on = false;
+  try { if (L.sr) L.sr.stop(); } catch (_) {}
+}
+async function scoreTake(idx, secs, L = curListen, st = recStats) {
+  const sc = dubScenes[idx];
+  if (!sc) return;
+  const target = cleanLine(sc.line), wasOn = !!(L && L.sr);
+  await new Promise(r => setTimeout(r, wasOn ? 900 : 120));
+  const said = L ? (L.acc + ' ' + L.fin + ' ' + L.int).replace(/\s+/g, ' ').trim() : '';
+  const ref = await refDur(sc), parts = {}, tips = [];
+  if (st && st.act > 0) {
+    const span = Math.max(0.2, (st.last - st.first) / 1000);
+    const act = st.act / Math.max(1, st.span), avg = st.sum / st.act;
+    const lvl = avg > 0.5 ? 75 : Math.min(100, avg / 0.1 * 100);
+    parts.voice = Math.round(0.55 * lvl + 0.45 * Math.min(100, act / 0.45 * 100));
+    if (avg < 0.05) tips.push('Se escuchó muy bajo: acercate al micrófono y hablá con más fuerza.');
+    if (avg > 0.5) tips.push('El volumen es muy alto y puede distorsionar: alejá un poco el micrófono.');
+    if (ref > 0) {
+      const ratio = span / ref;
+      parts.rhythm = Math.round(Math.max(0, Math.min(100, 100 - Math.abs(1 - ratio) * 110)));
+      if (ratio < 0.8) tips.push('Hablaste más rápido que el personaje: alargá un poco la frase.');
+      else if (ratio > 1.25) tips.push('Hablaste más lento que el personaje: apurá el ritmo para que entre en la escena.');
+    }
+  } else {
+    parts.voice = 0;
+    tips.push('No se detectó tu voz. Revisá el permiso del micrófono y hablá cerca. Si la IA de escucha está activada y tu celular no graba, desactivala e intentá de nuevo.');
+  }
+  if (normTxt(target).length <= 1) tips.push('Esta línea es un efecto o sonido sin palabras: se califica solo ritmo y voz.');
+  else if (said) {
+    parts.text = Math.round(Math.min(100, similarity(said, target) * 115));
+    if (parts.text < 60) tips.push('Intentá decir la línea tal cual está escrita.');
+  } else if (wasOn) tips.push('La IA no pudo transcribir lo que dijiste' + ((L && L.err) ? ' (' + L.err + ')' : '') + '. Se calificó por ritmo y voz.');
+  else tips.push('La IA de escucha está apagada o no disponible en este navegador: se calificó por ritmo y voz.');
+  const W = { text: 0.5, rhythm: 0.3, voice: 0.2 };
+  let sum = 0, wt = 0;
+  for (const k in parts) { sum += parts[k] * W[k]; wt += W[k]; }
+  const total = wt ? Math.round(sum / wt) : 0;
+  const stars = total < 8 ? 1 : Math.max(1, Math.min(5, Math.round(total / 20)));
+  scoreData.set(idx, { total, stars, parts, said, tips, target, ref, secs });
+  if (idx === dubIndex) renderScoreCard(idx);
+  renderList();
+}
+const verdictFor = n => n >= 90 ? '¡Interpretación de estudio! 🌟' : n >= 75 ? '¡Muy bien! Casi igual al original 👏' : n >= 55 ? 'Bien, se puede pulir un poco 🙂' : n >= 35 ? 'Probá de nuevo con más ritmo y claridad' : 'Casi no se escuchó: repetí acercándote al micrófono';
+function renderScoreCard(i) {
+  const card = byId('scoreCard'), d = scoreData.get(i);
+  if (!d) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  byId('scoreBadge').textContent = 'ESCENA ' + pad(i + 1);
+  byId('scoreStars').textContent = '★'.repeat(d.stars) + '☆'.repeat(5 - d.stars);
+  byId('scoreNum').textContent = d.total;
+  byId('scoreVerdict').textContent = verdictFor(d.total);
+  [['Text', 'text'], ['Rhythm', 'rhythm'], ['Voice', 'voice']].forEach(([n, k]) => {
+    const v = d.parts[k];
+    byId('score' + n).classList.toggle('na', v == null);
+    byId('score' + n + 'Bar').style.width = (v == null ? 0 : v) + '%';
+    byId('score' + n + 'Val').textContent = v == null ? '—' : v;
+  });
+  byId('scoreSaid').textContent = d.said ? '“' + d.said + '”' : '— sin transcripción —';
+  byId('scoreTarget').textContent = d.target ? '“' + d.target + '”' : '—';
+  byId('scoreTips').replaceChildren(...d.tips.map(t => { const s = document.createElement('span'); s.textContent = '💡 ' + t; return s; }));
+}
+
+/* ---- Exportar video (lienzo + audio mezclado, grabado en tiempo real) ---- */
+async function startExport() {
+  if (X.busy) { toast('Ya se está exportando un video.'); return; }
+  if (!dubScenes.length || (!recordings.size && !aiState.ready)) { setDubStatus('Primero grabá al menos una escena.', true); return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast('Tu navegador no puede exportar video. Usá Chrome en Android.'); return; }
+  const mime = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } });
+  if (!mime) { toast('Este navegador no soporta grabar video.'); return; }
+  X.busy = true; X.cancel = false; X.run++;
+  R.run++; R.busy = false; stopReviewMedia(); stopPlayback();
+  const box = byId('exportBox');
+  box.classList.remove('hidden');
+  byId('exportPreview').classList.add('hidden'); byId('exportPreview').removeAttribute('src');
+  byId('exportActions').classList.add('hidden'); byId('exportCancel').classList.remove('hidden');
+  if (X.url) { URL.revokeObjectURL(X.url); X.url = null; }
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const ui = (title, pct, note) => { if (title != null) byId('exportTitle').textContent = title; if (pct != null) byId('exportBar').style.width = pct + '%'; if (note != null) byId('exportNote').textContent = note; };
+  const AC = window.AudioContext || window.webkitAudioContext, srcs = [];
+  let ctx = null, rc = null, stream = null;
+  const exVid = document.createElement('video');
+  exVid.muted = true; exVid.playsInline = true; exVid.preload = 'auto';
+  try {
+    ui('Preparando audio…', 3, 'Decodificando tomas, audio original y pista de fondo.');
+    ctx = new AC();
+    await ctx.resume().catch(() => {});
+    const dest = ctx.createMediaStreamDestination(), mode = byId('aiVoiceMode').value;
+    const decode = async s0 => { try { const ab = s0.arrayBuffer ? await s0.arrayBuffer() : await s0.async('arraybuffer'); return await ctx.decodeAudioData(ab); } catch (_) { return null; } };
+    const voiceSrc = i => {
+      if (aiState.ready && mode !== 'natural' && aiState.processedBlobs.has(i)) return aiState.processedBlobs.get(i);
+      if (recordings.has(i)) return recordings.get(i);
+      return dubScenes[i].aud || null;
+    };
+    const packMode = !!(pack && (pack.video || pack.backing) && dubScenes.some(x => x.a != null));
+    const items = []; let total = 0, bkBuf = null;
+    if (packMode) {
+      const list = dubScenes.map((sc, i) => ({ i, sc })).filter(x => x.sc.a != null).sort((p, q) => p.sc.a - q.sc.a);
+      for (let k = 0; k < list.length; k++) {
+        if (X.cancel) throw new Error('__cancel');
+        const s0 = voiceSrc(list[k].i);
+        items.push({ i: list[k].i, t: list[k].sc.a, buf: s0 ? await decode(s0) : null });
+        ui(null, 3 + (k / list.length) * 12);
+      }
+      if (pack.backing) { pinned.add(pack.backing.name); bkBuf = await decode(pack.backing); }
+    } else {
+      let cur = 0;
+      for (let i = 0; i < dubScenes.length; i++) {
+        if (X.cancel) throw new Error('__cancel');
+        const s0 = voiceSrc(i), buf = s0 ? await decode(s0) : null, d = Math.max(buf ? buf.duration : 0, 2);
+        items.push({ i, t: cur, buf, d });
+        cur += d + 0.35;
+        ui(null, 3 + (i / dubScenes.length) * 12);
+      }
+      total = cur;
+    }
+    let videoOk = false;
+    if (packMode && packVideoUsable()) {
+      pinned.add(pack.video.name);
+      exVid.src = await urlFor(pack.video);
+      exVid.load();
+      await ready(exVid);
+      videoOk = !exVid.error && exVid.videoWidth > 0;
+    }
+    if (packMode) {
+      const last = items[items.length - 1];
+      total = Math.max(videoOk && isFinite(exVid.duration) ? exVid.duration : 0, bkBuf ? bkBuf.duration : 0, last ? last.t + (last.buf ? last.buf.duration : 2) + 1 : 3);
+    }
+    let bw = videoOk ? exVid.videoWidth : 0, bh = videoOk ? exVid.videoHeight : 0;
+    if (!bw) {
+      const first = dubScenes.find(x => x.entry && x.kind === 'image');
+      if (first) { const im = new Image(); im.src = await urlFor(first.entry); try { await im.decode(); } catch (_) {} bw = im.naturalWidth; bh = im.naturalHeight; }
+    }
+    if (!bw) { bw = 640; bh = 480; }
+    const k0 = Math.min(1, 720 / Math.max(bw, bh));
+    const W = Math.max(2, Math.round(bw * k0 / 2) * 2), H = Math.max(2, Math.round(bh * k0 / 2) * 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const g = canvas.getContext('2d');
+
+    const vis = { k: -1, img: null, vidScene: false };
+    const loadVisual = async k => {
+      vis.k = k; vis.img = null; vis.vidScene = false;
+      if (packMode && videoOk) return;
+      const sc = dubScenes[items[k].i];
+      if (!sc.entry) return;
+      try {
+        const u = await urlFor(sc.entry);
+        if (vis.k !== k) return;
+        if (sc.kind === 'image') { const im = new Image(); im.src = u; try { await im.decode(); } catch (_) {} if (vis.k === k) vis.img = im; }
+        else if (sc.kind === 'video') { exVid.src = u; exVid.currentTime = 0; exVid.play().catch(() => {}); vis.vidScene = true; }
+      } catch (_) {}
+    };
+    const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
+    const wrapText = (text, maxW) => {
+      const out = []; let line = '';
+      for (const w of text.split(/\s+/)) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }
+      if (line) out.push(line);
+      return out.slice(0, 4);
+    };
+    const drawSub = (k, t) => {
+      const it = items[k];
+      if (!it) return;
+      const len = it.buf ? it.buf.duration : (it.d || 2.5);
+      if (t < it.t || t > it.t + len + 0.4) return;
+      const text = subTextFor(it.i);
+      if (!text) return;
+      const fs = Math.max(14, Math.round(W * 0.042)), lh = fs * 1.28, who = dubScenes[it.i].who || '';
+      g.textAlign = 'center'; g.textBaseline = 'top';
+      g.font = '700 ' + fs + 'px system-ui, sans-serif';
+      const lines = wrapText(text, W * 0.86), p2 = fs * 0.45, whoH = who ? fs * 0.8 : 0;
+      const bh2 = lines.length * lh + p2 * 2 + whoH, y0 = H - bh2 - H * 0.04;
+      g.fillStyle = 'rgba(0,0,0,.66)';
+      rr(W * 0.05, y0, W * 0.9, bh2, fs * 0.5);
+      let y = y0 + p2;
+      if (who) { g.font = '800 ' + Math.round(fs * 0.6) + 'px system-ui, sans-serif'; g.fillStyle = '#5de0d7'; g.fillText(who.toUpperCase(), W / 2, y); y += whoH; g.font = '700 ' + fs + 'px system-ui, sans-serif'; }
+      g.fillStyle = '#fff';
+      lines.forEach(l => { g.fillText(l, W / 2, y); y += lh; });
+    };
+    const render = (t, k) => {
+      g.fillStyle = '#05070d'; g.fillRect(0, 0, W, H);
+      let src0 = null, sw = 0, sh = 0;
+      if (packMode && videoOk && exVid.videoWidth) { src0 = exVid; sw = exVid.videoWidth; sh = exVid.videoHeight; }
+      else if (vis.vidScene && exVid.videoWidth) { src0 = exVid; sw = exVid.videoWidth; sh = exVid.videoHeight; }
+      else if (vis.img) { src0 = vis.img; sw = vis.img.naturalWidth; sh = vis.img.naturalHeight; }
+      if (src0 && sw && sh) { const r = Math.min(W / sw, H / sh), w = sw * r, h = sh * r; g.drawImage(src0, (W - w) / 2, (H - h) / 2, w, h); }
+      if (k >= 0) drawSub(k, t);
+    };
+    const findK = t => { let k = -1; for (let n = 0; n < items.length; n++) { if (items[n].t <= t) k = n; else break; } return k; };
+
+    stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    rc = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
+    const chunks = [];
+    rc.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    const finished = new Promise(res => { rc.onstop = res; });
+    await loadVisual(0);
+    render(0, -1);
+    rc.start(1000);
+    if (videoOk) { try { exVid.currentTime = 0; } catch (_) {} await exVid.play().catch(() => {}); }
+    const startAt = ctx.currentTime + 0.1;
+    const sched = (buf, when, gain) => {
+      if (!buf) return;
+      const sn = ctx.createBufferSource(), gn = ctx.createGain();
+      sn.buffer = buf; gn.gain.value = gain;
+      sn.connect(gn); gn.connect(dest);
+      sn.start(when); srcs.push(sn);
+    };
+    sched(bkBuf, startAt, 0.75);
+    items.forEach(it => sched(it.buf, startAt + it.t, 1));
+    const usedTTS = aiState.ready && (mode === 'character' || mode === 'hybrid');
+    ui('Exportando video…', 15, usedTTS ? 'Nota: la voz sintetizada del navegador no se puede grabar en el video; se usa tu voz procesada o el audio original.' : 'No cambies de app ni apagues la pantalla mientras se exporta.');
+    await new Promise(done => {
+      const loop = () => {
+        if (X.cancel) return done();
+        const t = ctx.currentTime - startAt;
+        if (t >= total) return done();
+        const k = findK(t);
+        if (k >= 0 && k !== vis.k) loadVisual(k);
+        render(t, k);
+        ui(null, 15 + Math.min(1, Math.max(0, t / total)) * 84, 'Tiempo ' + fmtTime(Math.max(0, t)) + ' de ' + fmtTime(total) + (usedTTS ? ' · la voz sintetizada no se incluye en el video.' : ' · no cambies de app mientras exporta.'));
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    if (rc.state !== 'inactive') rc.stop();
+    await finished;
+    if (X.cancel) throw new Error('__cancel');
+    const blob = new Blob(chunks, { type: (rc.mimeType || mime).split(';')[0] });
+    if (!blob.size) throw new Error('El video quedó vacío. Probá de nuevo con la pantalla encendida.');
+    X.blob = blob;
+    X.url = URL.createObjectURL(blob);
+    const ext = /mp4/.test(blob.type) ? 'mp4' : 'webm';
+    byId('exportLink').href = X.url;
+    byId('exportLink').download = 'mi-doblaje.' + ext;
+    const pv = byId('exportPreview');
+    pv.src = X.url; pv.classList.remove('hidden');
+    byId('exportActions').classList.remove('hidden');
+    byId('exportCancel').classList.add('hidden');
+    ui('¡Video listo! 🎉', 100, (blob.size / 1048576).toFixed(1) + ' MB · ' + ext.toUpperCase() + (scoreData.size ? avgScoreText() : ''));
+  } catch (err) {
+    if (err && err.message === '__cancel') ui('Exportación cancelada', 0, 'Podés volver a exportar cuando quieras.');
+    else { console.error(err); ui('No se pudo exportar', 0, (err && err.message) || 'Error desconocido.'); toast('No se pudo exportar el video: ' + ((err && err.message) || 'error')); }
+    byId('exportCancel').classList.add('hidden');
+  } finally {
+    srcs.forEach(n => { try { n.stop(); } catch (_) {} });
+    try { if (rc && rc.state !== 'inactive') rc.stop(); } catch (_) {}
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    try { exVid.pause(); exVid.removeAttribute('src'); exVid.load(); } catch (_) {}
+    if (ctx) ctx.close().catch(() => {});
+    X.busy = false;
+  }
+}
+byId('exportVideoReview').addEventListener('click', startExport);
+byId('exportVideoDub').addEventListener('click', () => { openReviewScreen(false); startExport(); });
+byId('exportCancel').addEventListener('click', () => { X.cancel = true; byId('exportNote').textContent = 'Cancelando…'; });
+byId('exportShare').addEventListener('click', async () => {
+  if (!X.blob) return;
+  const file = new File([X.blob], byId('exportLink').download, { type: X.blob.type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Mi doblaje' });
+    else toast('Tu navegador no permite compartir archivos: usá «Descargar video».');
+  } catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir el video.'); }
+});
+
+renderScene(false);
+</script>
+</body>
+</html>
