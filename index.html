@@ -246,7 +246,7 @@ body.dubmode{padding-top:12px}
 
 <!-- VISTA 1: EXTRACTOR DE AUDIO -->
 <main id="homeView">
-  <div class="top rise"><div class="logo">♫</div><div><div class="brand">AudioBot <span style="font-size:11px;color:#5de0d7;vertical-align:middle">v0.0.3</span></div><div class="subbrand">Videos de muchos formatos. Audio listo para descargar.</div></div><div class="pill">GRATIS · SIN MONEDAS</div></div>
+  <div class="top rise"><div class="logo">♫</div><div><div class="brand">AudioBot <span style="font-size:11px;color:#5de0d7;vertical-align:middle">v0.0.4</span></div><div class="subbrand">Videos de muchos formatos. Audio listo para descargar.</div></div><div class="pill">GRATIS · SIN MONEDAS</div></div>
   <button class="mode-launch" id="openDub" type="button">🎬 ABRIR DUB TOGETHER <span>➜</span></button>
   <h1 class="rise" style="--d:.08s">Convertí tu video<br><span class="grad">en un archivo de audio.</span></h1>
   <p class="lead rise" style="--d:.16s">Elegí un video de tu celular y AudioBot separará su sonido para que puedas descargarlo.</p>
@@ -1244,7 +1244,10 @@ async function showSceneMedia(sc, my) {
         if (!vid.videoWidth) {
           fallback('Este archivo no tiene imagen reproducible en tu navegador. Podés grabar tu voz igual.');
         } else {
-          try { if (vid.currentTime < 0.05) vid.currentTime = 0.05; } catch (_) {}
+          try {
+            const startAt = Number.isFinite(Number(sc.a)) && Number(sc.a) >= 0 ? Number(sc.a) : 0.05;
+            vid.currentTime = Math.min(startAt, Math.max(0, (vid.duration || startAt + 0.1) - 0.1));
+          } catch (_) {}
         }
       };
       vid.onloadeddata = () => {
@@ -1348,6 +1351,8 @@ function friendlyZipError(err) {
 async function buildScenes(zip) {
   const files = Object.values(zip.files).filter(f => !f.dir && !f.name.includes('__MACOSX') && !baseOf(f.name).startsWith('.'));
   const byName = new Map(files.map(f => [baseOf(f.name).toLowerCase(), f]));
+  const videoFiles = files.filter(f => /\.(mp4|webm|mov|m4v|ogv)$/i.test(f.name)).sort(natural);
+  const packVideo = videoFiles.find(f => /^dub_video\./i.test(baseOf(f.name))) || null;
   const txts = files.filter(f => /\.txt$/i.test(f.name)).sort(natural), pairs = [];
   for (const f of txts) { const t = await f.async('string'); if (/^\s*caption\s*=/m.test(t)) pairs.push([f, t]); }
   if (pairs.length) {
@@ -1358,10 +1363,16 @@ async function buildScenes(zip) {
       try { chars = JSON.parse(o.dub_characters || '[]'); } catch (_) {}
       try { ts = JSON.parse(o.dub_timestamps || '[]'); } catch (_) {}
       const stem = baseOf(f.name).replace(/\.[^.]+$/, '').toLowerCase();
-      const entry = byName.get(unq(o.image).toLowerCase()) || byName.get(stem + '.png') || null;
+      const imageName = baseOf(unq(o.image) || '').toLowerCase();
+      const imageStem = imageName.replace(/\.[^.]+$/, '');
+      const exactMedia = byName.get(imageName) || null;
+      const siblingVideo = videoFiles.find(v => baseOf(v.name).replace(/\.[^.]+$/, '').toLowerCase() === (imageStem || stem));
+      const stemVideo = videoFiles.find(v => baseOf(v.name).replace(/\.[^.]+$/, '').toLowerCase() === stem);
+      // Preferir el clip real; la imagen indicada en el TXT solo debe usarse como miniatura/respaldo.
+      const entry = siblingVideo || stemVideo || (exactMedia && kindOf(exactMedia.name) === 'video' ? exactMedia : null) || packVideo || exactMedia || byName.get(stem + '.png') || null;
       const aud = ['mp3', 'm4a', 'ogg', 'wav'].map(x => byName.get(stem + '.' + x)).find(Boolean) || null;
       const who = m ? m[1] : (chars[0] || '');
-      return { name: baseOf(f.name), title: 'TU LÍNEA' + (who ? ' · ' + who.toUpperCase() : ''), line: m ? m[2] : cap, who, kind: entry ? 'image' : 'audio', entry: entry || aud, aud, a: ts.length ? Number(ts[0]) : null };
+      return { name: baseOf(f.name), title: 'TU LÍNEA' + (who ? ' · ' + who.toUpperCase() : ''), line: m ? m[2] : cap, who, kind: entry ? kindOf(entry.name) : 'audio', entry: entry || aud, aud, a: ts.length ? Number(ts[0]) : null };
     });
     scenes.sort((p, q) => (p.a ?? 1e9) - (q.a ?? 1e9));
     const info = byName.get('_pack_info.ini');
@@ -1483,7 +1494,7 @@ byId('hearScene').addEventListener('click', async () => {
   if (sceneAudio || !v.paused) { stopPlayback(); return; }
   if (sc.kind === 'video' && v.getAttribute('src')) {
     v.muted = false;
-    try { v.currentTime = 0; } catch (_) {}
+    try { v.currentTime = Number.isFinite(Number(sc.a)) && Number(sc.a) >= 0 ? Number(sc.a) : 0; } catch (_) {}
     try {
       await ready(v);
       await v.play();
